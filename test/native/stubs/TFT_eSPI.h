@@ -1,0 +1,59 @@
+#pragma once
+#include "Arduino.h"
+#include <algorithm>
+#include <cstdint>
+#include <fstream>
+#include <string>
+#include <vector>
+#define TFT_BLACK 0x0000
+#define TFT_RED 0xF800
+#define TFT_WHITE 0xFFFF
+class TFT_eSPI{
+public:
+ void init(){}
+ void setRotation(uint8_t){}
+ void invertDisplay(bool){}
+ void fillScreen(uint16_t){}
+ void writecommand(uint8_t){}
+ int width()const{return 240;}
+ int height()const{return 135;}
+ void setTextColor(uint16_t,uint16_t){}
+ void drawCentreString(const char*,int,int,int){}
+};
+class TFT_eSprite{
+public:
+ struct Label{std::string text;int x,y,font,align;uint16_t color;};
+ explicit TFT_eSprite(TFT_eSPI*){}
+ void setColorDepth(int){}
+ void* createSprite(int w,int h){w_=w;h_=h;pixels_.assign(w*h,0);return pixels_.data();}
+ void pushSprite(int,int){}
+ void fillSprite(uint16_t c){std::fill(pixels_.begin(),pixels_.end(),c);labels_.clear();}
+ void fillRect(int x,int y,int w,int h,uint16_t c){
+   if(w<=0||h<=0)return;
+   for(int yy=std::max(0,y); yy<std::min(h_,y+h);++yy)
+     for(int xx=std::max(0,x);xx<std::min(w_,x+w);++xx)pixels_[yy*w_+xx]=c;
+ }
+ void drawPixel(int x,int y,uint16_t c){if(x>=0&&y>=0&&x<w_&&y<h_)pixels_[y*w_+x]=c;}
+ void drawFastHLine(int x,int y,int w,uint16_t c){fillRect(x,y,w,1,c);}
+ void drawFastVLine(int x,int y,int h,uint16_t c){fillRect(x,y,1,h,c);}
+ void drawRect(int x,int y,int w,int h,uint16_t c){drawFastHLine(x,y,w,c);drawFastHLine(x,y+h-1,w,c);drawFastVLine(x,y,h,c);drawFastVLine(x+w-1,y,h,c);}
+ void setTextColor(uint16_t c,uint16_t){fg_=c;}
+ void drawString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,0,fg_});}
+ void drawCentreString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,1,fg_});}
+ void drawRightString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,2,fg_});}
+ void save(const std::string& prefix)const{
+   std::ofstream p(prefix+".ppm",std::ios::binary);
+   p<<"P6\n"<<w_<<" "<<h_<<"\n255\n";
+   for(uint16_t c:pixels_){
+     char v[3]={char(((c>>11)&31)*255/31),char(((c>>5)&63)*255/63),char((c&31)*255/31)};
+     p.write(v,3);
+   }
+   std::ofstream t(prefix+".txt");
+   for(const auto&l:labels_)t<<l.align<<"|"<<l.x<<"|"<<l.y<<"|"<<l.font<<"|"<<l.color<<"|"<<l.text<<"\n";
+ }
+private:
+ int w_=0,h_=0;
+ uint16_t fg_=TFT_WHITE;
+ std::vector<uint16_t>pixels_;
+ std::vector<Label>labels_;
+};

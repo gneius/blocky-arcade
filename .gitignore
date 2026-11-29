@@ -1,0 +1,5 @@
+.pio/
+.vscode/.browse.c_cpp.db*
+.vscode/ipch
+__pycache__/
+.DS_Store
