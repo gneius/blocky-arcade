@@ -18,8 +18,6 @@ class Renderer {
   void shooter(const ShooterGame& s);
   void racing(const RacingGame& r);
   void selectionMenu(uint8_t cursor);
-  void bluetoothSettings(unsigned cursor, bool scanning, bool scanFailed, bool connected, uint8_t volume,
-                         const char* const* deviceNames, unsigned deviceCount);
   void setBattery(const battery::Status& status) { battery_ = status; }
  private:
   TFT_eSprite& g;
