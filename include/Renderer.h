@@ -3,6 +3,9 @@
 #include "BirdGame.h"
 #include "DinoGame.h"
 #include "StackGame.h"
+#include "TetrisGame.h"
+#include "ShooterGame.h"
+#include "RacingGame.h"
 #include "BatteryGauge.h"
 namespace game {
 class Renderer {
@@ -11,12 +14,15 @@ class Renderer {
   void bird(const BirdGame& b);
   void dino(const DinoGame& d);
   void stack(const StackGame& s);
+  void tetris(const TetrisGame& t);
+  void shooter(const ShooterGame& s);
+  void racing(const RacingGame& r);
   void selectionMenu(uint8_t cursor);
   void setBattery(const battery::Status& status) { battery_ = status; }
  private:
   TFT_eSprite& g;
   battery::Status battery_{};
-  void batteryIcon(uint16_t background);
+  void batteryIcon(uint16_t background,int x=90);
   void birdBackground(const BirdGame& b);
   void dinoBackground(const DinoGame& d);
   void birdPipe(const BirdGame& b,const BirdPipe& p);
@@ -33,8 +39,8 @@ class Renderer {
   void cloud(int x,int y,uint16_t bright,uint16_t shadow);
   void trees(int x,int y,uint16_t leaves);
   void stackBackground(const StackGame& s);
-  void stackBlock(int x,int y,int w,int h,bool placed,int level,uint8_t biome);
+  void stackBlock(int x,int y,int w,int h,bool placed,int level);
  public:
-  void screensaver(uint32_t elapsedMs);
+  void screensaver(uint32_t elapsedMs,bool portrait=false);
 };
 }

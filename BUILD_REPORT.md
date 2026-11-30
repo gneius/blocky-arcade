@@ -1,40 +1,37 @@
-# Build and test report — Blocky Arcade v6.4 (Game Menu)
+# Blocky Arcade v6.10 — Verification and hardware checklist
 
-## Implemented
+## Implemented in the downloadable source
 
-- Based on **v6.3 Oscar Edition**, preserving the complete Bird, Dino, and Tower engines and all six environments.
-- Removed upper-button single-press world cycling during gameplay. Gameplay remains single-button lower action.
-- Implemented a **one-second hold of both buttons** to open a pause-and-select game menu; upper cycles six worlds, lower chooses and starts the selected world.
-- Added an isolated, hardware-independent `ArcadeControls` state machine to handle input gating, 60ms combination-detection delay, consumed chord attempts, and held-button release guards.
-- Cold boot defaults to selection menu with **Tower Stack — Clockwork Foundry (#5)** highlighted. Deep-sleep wake restores the active world in READY state.
-- Added production-renderer game menu with six rows, selection highlighting and battery indicator; changed ready/game-over instructions from “UPPER NEXT” to “HOLD BOTH 1s: MENU”.
-- Retained the previous battery ADC reading, six separate high scores, 30-second Oscar screensaver, 60-second total deep sleep, GPIO0 wake, backlight switching, and TFT rotation `3`.
+- **Six games, eight menu entries:** two Blocky Bird, two Dino Dash, one Tower Stack Foundry, Tetris, Space Shooter and Traffic Racer. Solar Temple and Zigzag are not selectable.
+- **Five 14px-high custom pixel-font rows per full menu page**, two pages (5+3). Cold boot highlights Foundry on page 1. Top cycles; bottom selects and starts. Holding both one full second from any game opens the menu.
+- **Preserved Bird/Dino/Tower bottom-only controls** and added Tetris (portrait left/right/short-chord rotation/soft drop), Shooter (landscape left/right, auto-fire), Racing (portrait left/right lanes, auto-drive).
+- **Universal Oscar idle policy:** no button input for 30 seconds triggers the screensaver on any screen, including live games; their simulations pause. Another 30 seconds (60 total) triggers deep sleep. Only actual physical presses/held buttons, not engine progress, reset idle. First saver-dismissing press does not perform a game action. Waking via GPIO0 restores current game to READY state, not the interrupted active session.
+- **Preserved battery monitor, separate NVS records, original board pins and landscape rotation 3.** Portrait rotation 0 is used for Tetris/Racer.
 
-## Verified in this environment
+## Successfully exercised in the current environment
 
-- **PASS:** Native C++ gameplay tests: Bird progression/gaps/speed, Dino fixed/double jump/platform landings/projectiles, Tower trimming/drop/reset/high scores.
-- **PASS:** Independent menu-input policy tests: cold menu state, next/select, top gameplay no-op, 60ms bottom action delay, both-button one-second hold, lower-first chord cancellation, early-aborted chord, press consumption until release, millis rollover.
-- **PASS:** Battery and idle-power tests, including wake input behavior and rollover.
-- **PASS:** Full firmware linked with mocked Arduino/TFT/ESP-IDF interfaces: 30/60s sleep timings, menu sleep, active play exempt, screensaver wake, default Foundry start, upper no-op, combo opening without block drop, menu cycling and selection.
-- **PASS:** Full production source C++ syntax checks against mock APIs with `-Wall -Wextra -Werror`.
-- **PASS:** Code-rendered menu/screensaver/gameplay previews, including selected Foundry highlight and displayed battery percentage.
+- **GCC host tests (`-std=c++17 -O2 -Wall -Wextra -Werror`):** game engines, input state machine, timer wraparound, battery ADC model, all eight world mappings.
+- **Full firmware host integration with stubbed Arduino/TFT/ESP-IDF APIs:** cold boot default, selection wrapping, 60ms button-chord detection, one-second menu hold, Tetris rotation/movement/gravity, Shooter auto-fire/steering, Racing lane steering, TFT portrait/landscape switching, deep-sleep GPIO0 EXT0 configuration and backlight/battery-divider off.
+- **Universal idle regression:** menu, running Tower, Bird, Dino, Tetris, Shooter, and Racer enter Oscar at 30s and sleep at 60s. A no-op upper-button press resets the clock. Press while Oscar is displayed dismisses it without taking gameplay action. Gravity/autofire/traffic cease updates during Oscar. Sleep eligibility is **not** tied to `game::State`.
+- **C++ source parse against native hardware stubs**, including the production renderer and `main.cpp`.
+- **Production-code visual previews:** eight worlds (six landscape/two portrait), two illustrated five/three-row menu pages, the Oscar screen in both orientations, ready states and battery gauge.
 
-## Not verified
+## Not verified here
 
-- A real **PlatformIO ESP32 toolchain compile** or downloadable `firmware.bin`. PlatformIO and Espressif packages were not installed; package retrieval from the tool environment failed.
-- Upload to TENSTAR CH9102 device, physical top/bottom mapping and active-low GPIO35 pull-up, actual TFT orientation/panel color order.
-- LCD memory usage, FPS and any game-play latency at 30 FPS on physical hardware.
-- EXT0 deep-sleep wake when top GPIO0 is held low through boot, flash/NVS persistence, LiPo voltage calibration and actual standby battery current.
+- **Real PlatformIO toolchain compile and firmware binary:** the Espressif/PlatformIO toolchain is unavailable. The ZIP includes compilable project source but **no verified `.bin`**.
+- Upload or gameplay on the actual TENSTAR/LILYGO board, GPIO35 button mapping/pull-up, actual LCD colors/panel rotation and frame rate.
+- True EXT0 deep-sleep current consumption and GPIO0 BOOT/strapping behavior after waking; precise battery percentage with a real LiPo cell and the clone's resistor divider.
 
-## Hardware acceptance checklist
+## Physical-device acceptance tests
 
-1. Build with `pio run -e lilygo-t-display` and upload with `pio run -e lilygo-t-display -t upload`.
-2. Confirm cold boot opens selection menu, Foundry (#5) highlighted, with six entries and battery indicator.
-3. Press TOP in the menu to cycle 5 → 6 → 1; press BOTTOM to select/start.
-4. While a game runs, press TOP only: **no change**. Press BOTTOM: game action still works; Dino second airborne press double-jumps.
-5. Hold TOP and BOTTOM together for at least 1 second. Menu appears and no block/drop/flap should be inadvertently triggered. The active game must pause during detection.
-6. Release both. TOP cycles, BOTTOM starts the newly highlighted game; confirm menu presses do not leak into gameplay.
-7. On menu/ready/game-over idle for 30s, Oscar appears; either button dismisses it without selecting. At 60s idle, deep sleep should start; top should wake to the last active game's READY screen.
-8. Verify the six high scores persist, the original gameplay difficulty remains, TFT rotation is correct, and battery percentage is plausible.
+1. Run `pio run -e lilygo-t-display` and `pio run -e lilygo-t-display -t upload` on a workstation with PlatformIO; inspect serial output at 115200 baud.
+2. On cold boot, verify Foundry #5 is highlighted. Confirm five readable menu entries on page one (Bird/Dino/Foundry), then options 6–8 on page two (Tetris/Shooter/Racer).
+3. Bird/Dino/Tower: top alone must do nothing, bottom starts/acts; Dino bottom twice supports midair double-jump. Hold both for 1s without a stray flap/drop.
+4. Tetris and Racer: verify portrait orientation with buttons below screen, correct left/right directions. Tetris: quick both rotates; long both opens menu; bottom hold soft-drops.
+5. Shooter: verify 240×135 orientation, only horizontal movement, automatic shots, three lives and waves.
+6. **While a game is visibly playing, stop all button input for 30 seconds.** Oscar must appear and freeze the game. Press bottom: return to the same run without a jump/drop or extra movement.
+7. Stop input again for **60 seconds total**. Screen and backlight must switch off. Press the top button and check wake to last game's READY screen. Check battery level display.
+8. Repeat 30/60-second test from the game-selection menu, READY and GAME OVER screens. A button held down is intentionally considered active input.
+9. Verify each game's high score persists across power cycles. A run interrupted by deep sleep is not resumed or guaranteed to set a new high score.
 
-**Deliverable:** Source ZIP containing PlatformIO project. No physical hardware testing or ESP32 binary is claimed.
+**Release boundary:** Source and native simulations are tested; on-device success is **not** claimed.

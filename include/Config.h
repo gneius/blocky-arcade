@@ -9,6 +9,11 @@ constexpr int Ground = 124;
 // User-confirmed correction: 180 degrees from original rotation 1.
 // 3 keeps display in 240x135 landscape, with USB/buttons to the LEFT.
 constexpr uint8_t Rotation = 3;
+// Tetris in portrait with the two physical buttons below the LCD when
+// the board is turned 90 degrees counter-clockwise from its landscape pose.
+constexpr uint8_t TetrisRotation = 0;
+constexpr int PortraitW = 135;
+constexpr int PortraitH = 240;
 constexpr int PinUpper = 0;  // GPIO0 boot strap, do not hold while powering on
 constexpr int PinLower = 35; // input-only, board-level pullup needed
 constexpr int PinBL = 4;

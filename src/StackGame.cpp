@@ -2,9 +2,8 @@
 #include <algorithm>
 #include <cmath>
 namespace game {
-const StackLevel StackLevels[2]={
- {"CLOCKWORK FOUNDRY","FOUNDRY",58,140},
- {"SOLAR TEMPLE","SOLAR",64,148},
+const StackLevel StackLevels[1]={
+ {"CLOCKWORK FOUNDRY","FOUNDRY",58,140}
 };
 void StackGame::ready(){
  state=State::Ready;elapsed=0;deadTime=0;flash=0;scroll=0;score=0;

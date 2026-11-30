@@ -6,6 +6,9 @@
 #include "BirdGame.h"
 #include "DinoGame.h"
 #include "StackGame.h"
+#include "TetrisGame.h"
+#include "ShooterGame.h"
+#include "RacingGame.h"
 #include "Renderer.h"
 #include "Input.h"
 #include "Config.h"
@@ -21,6 +24,10 @@ static Renderer renderer(framebuffer);
 static BirdGame bird;
 static DinoGame dino;
 static StackGame tower;
+static TetrisGame tetris;
+static ShooterGame shooter;
+static RacingGame racer;
+static bool screenPortrait=false;
 static Button topButton;
 static Button bottomButton;
 static Preferences nvs;
@@ -44,22 +51,26 @@ static constexpr uint32_t kWorldMagic = 0x4F534352; // "OSCR"
 static const char* currentTitle(){
  if(selection<2)return bird.level().title;
  if(selection<4)return dino.level().title;
- return tower.level().title;
+ if(selection==4)return tower.level().title;
+ if(selection==5)return "CLASSIC TETRIS";
+ if(selection==6)return "SPACE SHOOTER";
+ return "TRAFFIC RACER";
 }
 static uint32_t currentScore(){
  if(selection<2)return bird.score;
  if(selection<4)return dino.score;
- return tower.score;
+ if(selection==4)return tower.score;
+ if(selection==5)return tetris.score;
+ if(selection==6)return shooter.score;
+ return racer.score;
 }
-static State currentState(){
+[[maybe_unused]] static State currentState(){
  if(selection<2)return bird.state;
  if(selection<4)return dino.state;
- return tower.state;
-}
-static bool canIdle(){
- if(controls.menuOpen()) return true;
- const State s=currentState();
- return s==State::Ready || s==State::GameOver;
+ if(selection==4)return tower.state;
+ if(selection==5)return tetris.state;
+ if(selection==6)return shooter.state;
+ return racer.state;
 }
 static void fail(const char* text){
  Serial.print("FATAL: ");Serial.println(text);
@@ -75,7 +86,10 @@ static void readySelection(){
  switch(option.game){
   case GameId::Bird: bird.biome=option.biome;bird.ready();break;
   case GameId::Dino: dino.biome=option.biome;dino.ready();break;
-  case GameId::Stack: tower.biome=option.biome;tower.ready();break;
+  case GameId::Stack: tower.biome=0;tower.ready();break;
+  case GameId::Tetris: tetris.ready();break;
+  case GameId::Shooter: shooter.ready();break;
+  case GameId::Racing: racer.ready();break;
  }
 }
 static void primary(){
@@ -85,22 +99,84 @@ static void primary(){
  }else if(selection<4){
   if(dino.state==State::Ready||dino.state==State::GameOver)dino.start();
   else if(dino.state==State::Playing)dino.jump();
- }else{
+ }else if(selection==4){
   if(tower.state==State::Ready||tower.state==State::GameOver)tower.start();
   else if(tower.state==State::Playing)tower.drop();
+ }else if(selection==5){
+  if(tetris.state==State::Ready||tetris.state==State::GameOver)tetris.start();
+ }else if(selection==6){
+  if(shooter.state==State::Ready||shooter.state==State::GameOver)shooter.start();
+ }else{
+  if(racer.state==State::Ready||racer.state==State::GameOver)racer.start();
  }
+}
+static void tetrisMove(control::Event e){
+ if(selection!=5)return;
+ if(tetris.state!=State::Playing){
+  if(e==control::Event::Left||e==control::Event::Right)tetris.start();
+  return;
+ }
+ switch(e){
+  case control::Event::Left: tetris.left();break;
+  case control::Event::Right: tetris.right();break;
+  case control::Event::Rotate: tetris.rotate();break;
+  case control::Event::SoftDrop: tetris.softDrop();break;
+  default:break;
+ }
+}
+static void shooterMove(control::Event e){
+ if(selection!=6)return;
+ if(shooter.state!=State::Playing){
+  if(e==control::Event::Left||e==control::Event::Right)shooter.start();
+  return;
+ }
+ if(e==control::Event::Left)shooter.move(-1);
+ if(e==control::Event::Right)shooter.move(1);
+}
+static void racingMove(control::Event e){
+ if(selection!=7)return;
+ if(racer.state!=State::Playing){
+  if(e==control::Event::Left||e==control::Event::Right)racer.start();
+  return;
+ }
+ if(e==control::Event::Left)racer.steer(-1);
+ if(e==control::Event::Right)racer.steer(1);
 }
 static void step(float dt){
  if(selection<2)bird.update(dt);
  else if(selection<4)dino.update(dt);
- else tower.update(dt);
+ else if(selection==4)tower.update(dt);
+ else if(selection==5)tetris.update(dt);
+ else if(selection==6)shooter.update(dt);
+ else racer.update(dt);
+}
+// Reuse one framebuffer to avoid doubling RAM consumption. Tetris is 135x240
+// (buttons physically BELOW LCD); the other games and menu stay 240x135.
+static void setOrientation(bool portrait){
+ if(screenPortrait==portrait)return;
+ framebuffer.deleteSprite();
+ display.setRotation(portrait?cfg::TetrisRotation:cfg::Rotation);
+ const int w=portrait?cfg::PortraitW:cfg::W;
+ const int h=portrait?cfg::PortraitH:cfg::H;
+ if(display.width()!=w||display.height()!=h)fail("Wrong LCD rotation dimensions");
+ framebuffer.setColorDepth(16);
+ if(!framebuffer.createSprite(w,h)){
+  Serial.println("16-bit framebuffer allocation failed, trying 8-bit");
+  framebuffer.setColorDepth(8);
+  if(!framebuffer.createSprite(w,h))fail("Rotation framebuffer failure");
+ }
+ screenPortrait=portrait;
 }
 static void drawFrame(){
+ setOrientation(!controls.menuOpen()&&(selection==5||selection==7));
  renderer.setBattery(batteryMonitor.status());
  if(controls.menuOpen()){renderer.selectionMenu(menuCursor);framebuffer.pushSprite(0,0);return;}
  if(selection<2)renderer.bird(bird);
  else if(selection<4)renderer.dino(dino);
- else renderer.stack(tower);
+ else if(selection==4)renderer.stack(tower);
+ else if(selection==5)renderer.tetris(tetris);
+ else if(selection==6)renderer.shooter(shooter);
+ else renderer.racing(racer);
  framebuffer.pushSprite(0,0);
 }
 static void saveRecords(){
@@ -115,8 +191,20 @@ static void saveRecords(){
   Serial.printf("Dino %u best: %lu\n",unsigned(biome),static_cast<unsigned long>(value));
  }
  if(tower.takeRecord(biome,value)){
-  if(nvsAvailable){char key[5];snprintf(key,sizeof(key),"t%u",unsigned(biome));nvs.putUInt(key,value);}
-  Serial.printf("Stack %u best: %lu\n",unsigned(biome),static_cast<unsigned long>(value));
+  if(nvsAvailable)nvs.putUInt("t0",value);
+  Serial.printf("Stack best: %lu\n",static_cast<unsigned long>(value));
+ }
+ if(tetris.takeRecord(value)){
+  if(nvsAvailable)nvs.putUInt("tet",value);
+  Serial.printf("Tetris best: %lu\n",static_cast<unsigned long>(value));
+ }
+ if(shooter.takeRecord(value)){
+  if(nvsAvailable)nvs.putUInt("sh0",value);
+  Serial.printf("Shooter best: %lu\n",static_cast<unsigned long>(value));
+ }
+ if(racer.takeRecord(value)){
+  if(nvsAvailable)nvs.putUInt("rc0",value);
+  Serial.printf("Racing best: %lu\n",static_cast<unsigned long>(value));
  }
 }
 static void enterDeepSleep(){
@@ -181,7 +269,10 @@ void setup(){
  if(nvsAvailable){
   bird.best[0]=nvs.getUInt("b0",0);bird.best[1]=nvs.getUInt("b1",0);
   dino.best[0]=nvs.getUInt("d0",0);dino.best[1]=nvs.getUInt("d2",0);
-  tower.best[0]=nvs.getUInt("t0",0);tower.best[1]=nvs.getUInt("t1",0);
+  tower.best[0]=nvs.getUInt("t0",0);
+  tetris.best=nvs.getUInt("tet",0);
+  shooter.best=nvs.getUInt("sh0",0);
+  racer.best=nvs.getUInt("rc0",0);
  }else Serial.println("Warning: NVS high scores unavailable");
  if(nvsAvailable){
   Preferences legacy;
@@ -196,19 +287,25 @@ void setup(){
    legacy.end();
   }
  }
- bird.ready();dino.ready();tower.ready();readySelection();
- // Cold boot opens the six-item menu with Foundry highlighted. Deep-sleep
+ tetris.seed(micros()^0xA463C9EDu);
+ shooter.seed(micros()^0x5389182Bu);
+ racer.seed(micros()^0x9C8D217Bu);
+ bird.ready();dino.ready();tower.ready();tetris.ready();shooter.ready();racer.ready();readySelection();
+ // Cold boot opens the eight-item menu with Foundry highlighted. Deep-sleep
  // wake restores the previously selected game to its READY screen instead.
  menuCursor=selection;
  controls.begin(!wokeFromTop,wokeFromTop);
  batteryMonitor.update(millis());
  drawFrame();
- Serial.printf("BLOCKY ARCADE v6.4 3 games / 6 worlds + menu, %dx%d rotation=%u\n",
+ Serial.printf("BLOCKY ARCADE v6.10 6 games / 8 options + five-row menu + universal idle sleep, %dx%d rotation=%u\n",
                display.width(),display.height(),unsigned(cfg::Rotation));
  Serial.printf("UPPER MENU NEXT/WAKE=GPIO%d; LOWER ACTION/MENU SELECT=GPIO%d (active LOW)\n",cfg::PinUpper,cfg::PinLower);
- Serial.println("During play upper is no-op; hold both 1 second to open menu.");
- Serial.println("1 Meadow, 2 Nether, 3 Badlands, 4 Moonbase, 5 Violet Foundry, 6 Solar Temple");
- Serial.println("Idle 30s -> Oscar saver; idle 60s -> deep sleep; active gameplay stays awake.");
+ Serial.println("Bird/Dino/Tower use bottom action; Tetris/Shooter/Racing use both buttons; hold both 1 second for menu.");
+ Serial.println("1 Meadow, 2 Nether, 3 Badlands, 4 Moonbase, 5 Foundry, 6 Tetris, 7 Space Shooter, 8 Traffic Racer");
+ Serial.println("TETRIS (portrait): top=left, bottom=right, quick both=rotate, hold bottom=soft drop");
+ Serial.println("SHOOTER (landscape): top=left, bottom=right (hold to move); automatic firing");
+ Serial.println("RACING (portrait): top=left lane, bottom=right lane; car drives automatically");
+ Serial.println("No button activity for 30s -> Oscar (including active games); 60s -> deep sleep.");
  if(wokeFromTop)Serial.printf("Woke from deep sleep: restored world %u\n",unsigned(selection+1));
  const uint32_t now=millis();
  idle.begin(now);
@@ -226,13 +323,14 @@ void loop(){
  const bool showingSaver=idle.phase()==power::Phase::Screensaver;
 
  // The first button press in the screensaver dismisses it, not the game/menu.
- // Keeping either button down counts as activity and prevents sleeping mid-chord.
+ // A held button remains physical activity (e.g. steering); gameplay progress
+ // by itself cannot reset the timer. The screensaver pauses game simulation.
  if(upperEdge||lowerEdge||upperDown||lowerDown)idle.activity(now);
  if(showingSaver&&(upperEdge||lowerEdge)){
   controls.consumeUntilReleased();
   drawFrame();
  }else{
-  const control::Event event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown);
+  const control::Event event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,selection==5,selection==6,selection==7);
   switch(event){
    case control::Event::OpenMenu:
     menuCursor=selection; // highlight currently active game, not a separate hidden world
@@ -255,6 +353,16 @@ void loop(){
    case control::Event::Action:
     if(int32_t(now-guardUntil)>=0)primary();
     break;
+   case control::Event::Left:
+   case control::Event::Right:
+   case control::Event::Rotate:
+   case control::Event::SoftDrop:
+    if(int32_t(now-guardUntil)>=0){
+     if(selection==5)tetrisMove(event);
+     else if(selection==6)shooterMove(event);
+     else if(selection==7)racingMove(event);
+    }
+    break;
    case control::Event::None:break;
   }
 #ifdef ARCADE_DIAGNOSTIC
@@ -263,7 +371,9 @@ void loop(){
 #endif
  }
 
- const power::Phase phase=idle.update(now,canIdle());
+ // Inactivity is based solely on physical button input, independent of game
+ // state: automatic firing, gravity, traffic and animation are NOT activity.
+ const power::Phase phase=idle.update(now);
  if(phase==power::Phase::DeepSleepDue&&cfg::DeepSleepEnabled){
   enterDeepSleep();
  }
@@ -271,7 +381,7 @@ void loop(){
   if(phase==power::Phase::Screensaver||!cfg::DeepSleepEnabled){
    if(uint32_t(now-lastFrame)>=cfg::ScreensaverFrameMs){
     lastFrame=now;
-    renderer.screensaver(idle.idleMs(now)-cfg::ScreensaverAfterMs);
+    renderer.screensaver(idle.idleMs(now)-cfg::ScreensaverAfterMs,screenPortrait);
     framebuffer.pushSprite(0,0);
    }
   }
@@ -322,4 +432,14 @@ extern "C" bool arcade_test_menu_open(){return controls.menuOpen();}
 extern "C" uint8_t arcade_test_menu_cursor(){return menuCursor;}
 extern "C" uint32_t arcade_test_score(){return currentScore();}
 extern "C" bool arcade_test_chord_active(){return controls.chordInProgress();}
+extern "C" bool arcade_test_portrait(){return screenPortrait;}
+extern "C" int arcade_test_tetris_piece_x(){return tetris.falling.x;}
+extern "C" int arcade_test_tetris_piece_y(){return tetris.falling.y;}
+extern "C" int arcade_test_tetris_rotation(){return tetris.falling.rotation;}
+extern "C" uint32_t arcade_test_tetris_best(){return tetris.best;}
+extern "C" float arcade_test_shooter_x(){return shooter.playerX;}
+extern "C" int arcade_test_shooter_lives(){return shooter.lives;}
+extern "C" int arcade_test_shooter_bullets(){int n=0;for(const auto& s:shooter.playerShots)if(s.active)++n;return n;}
+extern "C" int arcade_test_racing_lane(){return racer.lane;}
+extern "C" int arcade_test_racing_traffic(){int n=0;for(const auto& c:racer.cars)if(c.active)++n;return n;}
 #endif

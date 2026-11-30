@@ -1,46 +1,46 @@
-# Changelog
+# Blocky Arcade changelog
 
-## v6.4 — Dedicated two-button selection menu
+## v6.10 — Five-row menu, original arcade styling retained
 
-- Preserved three games and six environments; removed upper-button gameplay cycling.
-- Upper button is a no-op during gameplay. Lower button remains the sole game action, start, and retry.
-- Hold both onboard buttons for **one second** to open a six-row selection menu. Game physics freeze while the combination is detected and while the menu is open.
-- Menu upper button moves to the next world; lower button selects and immediately starts it. Hold presses are consumed until both buttons are released to prevent accidental starts or drops.
-- Added a brief 60 ms lower-button dispatch delay to detect a nearly simultaneous menu combination, including when the lower button is pressed first.
-- On cold boot, show menu with **Tower Stack — Foundry** selected. After deep-sleep wake, restore the last selected world to READY, consuming the held wake button.
-- Preserved per-world NVS scores, previous bird/dino/stack gameplay, 180-degree landscape rotation, battery indicator, Oscar screensaver at 30s, and GPIO0 deep sleep at 60s. The menu itself is idle-eligible; active gameplay remains exempt.
-- Added native menu policy tests, full-firmware integration scenarios, and code-rendered menu preview.
-- Actual ESP32 PlatformIO compile and physical GPIO0 wake remain unverified here.
+- Restore **five items per page** (first page options 1–5; second page 6–8) with 14px high, 2x-scaled original pixel glyphs fitted to 18px menu rows.
+- Retain game icons, per-game accent colors, selected-row border/chevron, progress strip, page markers, battery status and A/B footer hints.
+- Keep Tower Stack — Foundry as the cold-start highlight, now at the end of page 1.
+- No gameplay, controls, saved scores, or universal Oscar sleep policy changes.
 
 
-## v6.3 — Oscar screen saver and three-game arcade
+## v6.9 — Large-font, four-row game menu
 
-- Removed Zigzag game, code, and selectable environment; retained its old NVS data untouched for backwards compatibility.
-- Retained two Blocky Bird and two Dino Dash worlds; added a second Tower Stack level (Solar Temple) and changed Clockwork Foundry to violet/magenta pixel art. Solar Temple uses bright cream and golden geometric art.
-- Six-option cycle is Bird 0/1 → Dino 0/1 → Stack 0/1 → Bird 0, top to select, bottom to act; rotation 3 and battery gauge unchanged.
-- Added 30-second Oscar screensaver (font 4; 8fps) and 60-second total idle-time deep sleep for READY or GAME OVER screens, with active gameplay exempt.
-- Deep sleep turns off the ST7789/backlight and uses active-low RTC EXT0 on the upper GPIO0 button; after wake, reinitializes the display and restores last selected world from RTC memory.
-- Screensaver wakes with either button without applying a game action; deep sleep wakes with upper button only. Added pure C++ inactivity/rollover tests and renderer preview.
-- Actual sleep/wake reliability and current draw on TENSTAR clone need hardware validation, especially the GPIO0 boot-strapping behavior.
+- Redesigned the 240×135 game-selection screen around **four rows per page** (eight choices across two pages), replacing the earlier five/three split.
+- Added **original 21-pixel-high rasterized pixel lettering** for game labels, with no external font assets or dependence on TFT_eSPI font availability.
+- Added per-game family icons, brighter selected-card framing, page progress strips/dots, top branding, battery status and labeled A/B footer controls.
+- Foundry remains the cold-boot selection, now highlighted on page 2. Top advances through all eight options; bottom selects/starts; simultaneous hold for one second opens the menu.
+- Added explicit `MenuLayout.h` page-boundary assertions and updated native renderer previews for both pages. No gameplay, button timing or 30/60-second Oscar idle behavior changed.
 
+## v6.8 — Eight options + universal Oscar idle behavior
 
+- Added **Traffic Racer**, a portrait three-lane dodge game: top steering left, bottom steering right, automatic forward travel, distance scores and separate NVS record `rc0`.
+- Added **Space Shooter**, a landscape left/right-only alien defense game with autonomous firing, three lives, enemy waves and separate NVS record `sh0`.
+- Added portrait **Tetris** with seven tetromino kinds, rotations/wall kicks, line clearing, ghost landing guide, progressive gravity, bottom-hold soft drop and NVS record `tet`. Short both-button press rotates; hold both for one second opens the menu.
+- Removed **Tower Stack — Solar Temple**. Clockwork Foundry remains as the only Tower theme. Bird and Dino retain their two biomes each; Zigzag stays removed.
+- Increased menu row text to **font 2**, displaying **five selections per page** with two pages (5+3), battery gauge and current selection highlighting.
+- Corrected Oscar idle semantics: **only physical button input** resets the timer. Active gameplay, auto-firing, gravity, racing and animations no longer count as activity. After **30 seconds** Oscar overlays/pauses *any* game or menu; after **60 seconds total** the board enters deep sleep. Pressing any button dismisses Oscar and resumes the paused game without leaking an action. Wake from deep sleep by top GPIO0; the prior game is restored to READY state.
+- Added integration tests for Bird, Dino, Tower, Tetris, Shooter and Racer inactivity, no-op top resetting idle, screensaver dismissal and phase thresholds; previews generated from the actual C++ Renderer in landscape/portrait.
+
+## v6.4 — Game selection menu
+
+- Added one-second two-button chord to open the menu; top cycles selections and bottom starts the selected game. Gameplay remains one-button in Bird/Dino/Tower.
+- Default cold-boot menu selection: Tower Stack — Foundry; separate highlighted cursor and active game.
+
+## v6.3 — Oscar screensaver and deep sleep
+
+- Added 30-second Oscar screen, 60-second deep sleep, GPIO0 active-low wake and battery divider shutoff.
+- Introduced independent HUD/RTC power state functionality. (The old active-game sleep exemption was corrected in v6.8.)
 
 ## v6.2 — Battery gauge
 
-- Added a battery status icon and voltage-derived percentage in the HUD for all six environments. No new menus or button actions.
-- Added battery voltage sensing for the original ESP32 T-Display (GPIO34 via GPIO14 enable), using median ADC sampling every 10 seconds and configurable divider/calibration.
-- Shows `--` for disabled or implausible voltage readings. Percentage is explicitly approximate and does not claim charging status.
-- Added native battery conversion, invalid-input, calibration, sampling interval and GPIO14 power-gating tests. Regenerated UI previews.
-- Preserved rotation 3, two-button controls, six-environment order, gameplay logic and existing NVS high-score mappings.
+- Added optional GPIO34/GPIO14 voltage sampling, filtering, estimated percentage and low-battery coloring.
 
+## Earlier versions
 
-## v6.1 — Six-world edition (2026-11-21)
-
-- Retained Overworld Meadow and Nether Caverns for **Blocky Bird**, Fossil Badlands and Moonbase Siege for **Dino Dash**.
-- Removed Zigzag's **Coral Causeway** and Tower Stack's **Candy Skyline** from the selection cycle, game configuration tables, rendered art, and preview assets. Retained **Neon Circuit** and **Clockwork Foundry**.
-- Changed the button cycle from eight options to **six**: Bird 0/1 → Dino 0/1 → Zig 0 → Stack 0 → Bird 0. Updated HUD numbering and READY/GAME OVER hints from 1–8 to 1–6.
-- Simplified Zigzag and Tower Stack graphics to use only their remaining environments. Saved records remain `z0` and `t0`; prior `z1`, `t1` NVS entries are preserved, not overwritten or cleared.
-- Preserved current mechanics: Bird's progressive safe opening and speed curve, Dino's single/double jump and safer obstacle landings / slow arcing attacks, Zigzag's bounded endless track and Tower Stack's perfect/trim/drop logic.
-- Added a centralized compile-time selection table and native tests for cycle order, new option count, and single-level Zig/Stack configuration.
-- Controls unchanged: **upper** selects next, **lower** performs action. Corrected 180° display orientation (`rotation=3`) retained.
-- Rebuilt production-code previews for six options and updated documentation. Hardware/PlatformIO compilation has not been performed in this environment.
+- Established the original Blocky Bird and Dino Dash engine, multiple biomes, corrected TFT rotation 3, progressive Bird difficulty, Dino double jump/obstacle landing and slow arcing projectiles.
+- Added Tower Stack physics, score recording and theme rendering.

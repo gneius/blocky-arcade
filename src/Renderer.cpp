@@ -1,4 +1,6 @@
 #include "Renderer.h"
+#include "ArcadeSelection.h"
+#include "MenuLayout.h"
 #include "Config.h"
 #include <algorithm>
 #include <cmath>
@@ -22,6 +24,92 @@ void chunky(TFT_eSprite &s,int x,int y,int w,int h,uint16_t body,uint16_t top,ui
   s.drawFastHLine(x,y+h-1,w,shadow);
   s.drawFastVLine(x+w-1,y,h,shadow);
 }
+
+// Dedicated menu lettering: original 5x7 glyphs scaled 2x in each axis.
+// At 14 pixels tall, five options remain legible at the native 240x135 resolution.
+// This bitmap font is original project artwork; it needs no font assets or SPIFFS.
+static constexpr uint8_t MenuAlphabet[26][7]={
+ {14,17,17,31,17,17,17}, // A
+ {30,17,17,30,17,17,30}, // B
+ {15,16,16,16,16,16,15}, // C
+ {30,17,17,17,17,17,30}, // D
+ {31,16,16,30,16,16,31}, // E
+ {31,16,16,30,16,16,16}, // F
+ {15,16,16,23,17,17,15}, // G
+ {17,17,17,31,17,17,17}, // H
+ {31,4,4,4,4,4,31}, // I
+ {7,2,2,2,18,18,12}, // J
+ {17,18,20,24,20,18,17}, // K
+ {16,16,16,16,16,16,31}, // L
+ {17,27,21,21,17,17,17}, // M
+ {17,25,21,19,17,17,17}, // N
+ {14,17,17,17,17,17,14}, // O
+ {30,17,17,30,16,16,16}, // P
+ {14,17,17,17,21,18,13}, // Q
+ {30,17,17,30,20,18,17}, // R
+ {15,16,16,14,1,1,30}, // S
+ {31,4,4,4,4,4,4}, // T
+ {17,17,17,17,17,17,14}, // U
+ {17,17,17,17,17,10,4}, // V
+ {17,17,17,21,21,21,10}, // W
+ {17,17,10,4,10,17,17}, // X
+ {17,17,10,4,4,4,4}, // Y
+ {31,1,2,4,8,16,31} // Z
+};
+
+void menuPixelText(TFT_eSprite& sprite, const char* text,int x,int y,uint16_t ink){
+ for(const char* it=text;*it&&x<218;++it,x+=11){
+  if(*it<'A'||*it>'Z')continue;
+  const uint8_t* glyph=MenuAlphabet[unsigned(*it-'A')];
+  for(int row=0;row<7;++row){
+   for(int bit=0;bit<5;++bit){
+    if(glyph[row]&(1u<<(4-bit)))sprite.fillRect(x+bit*2,y+row*2,2,2,ink);
+   }
+  }
+ }
+}
+
+// Distinct silhouettes provide immediate recognition even at 1.14-inch size.
+void menuGameIcon(TFT_eSprite& sprite, GameId type,int x,int y,uint16_t color){
+ switch(type){
+  case GameId::Bird:
+   sprite.fillRect(x+2,y+6,11,7,color);
+   sprite.fillRect(x+5,y+3,6,3,color);
+   sprite.fillRect(x,y+7,5,5,col(0xE1F5FF));
+   sprite.fillRect(x+13,y+8,3,3,col(0xFFD775));
+   sprite.drawPixel(x+10,y+5,col(0x17243A));break;
+  case GameId::Dino:
+   sprite.fillRect(x+5,y+2,9,8,color);
+   sprite.fillRect(x+3,y+8,8,6,color);
+   sprite.fillRect(x,y+10,4,2,color);
+   sprite.fillRect(x+5,y+14,2,2,color);
+   sprite.fillRect(x+10,y+14,2,2,color);
+   sprite.drawPixel(x+11,y+4,col(0x15223A));break;
+  case GameId::Stack:
+   sprite.fillRect(x+2,y+12,12,4,color);
+   sprite.fillRect(x+4,y+8,10,4,col(0xF6E0FF));
+   sprite.fillRect(x+5,y+4,8,4,color);
+   sprite.fillRect(x+7,y,5,4,col(0xF6E0FF));break;
+  case GameId::Tetris:
+   sprite.fillRect(x,y+5,5,5,color);
+   sprite.fillRect(x+5,y+5,5,5,color);
+   sprite.fillRect(x+10,y+5,5,5,color);
+   sprite.fillRect(x+5,y,5,5,color);break;
+  case GameId::Shooter:
+   sprite.fillRect(x+6,y,4,6,color);
+   sprite.fillRect(x+3,y+6,10,6,color);
+   sprite.fillRect(x,y+10,4,5,color);
+   sprite.fillRect(x+12,y+10,4,5,color);
+   sprite.fillRect(x+6,y+13,4,3,col(0xFFF0A9));break;
+  case GameId::Racing:
+   sprite.fillRect(x+5,y,6,16,color);
+   sprite.fillRect(x+3,y+3,10,10,color);
+   sprite.fillRect(x+5,y+5,6,4,col(0x192A40));
+   sprite.fillRect(x,y+3,3,4,col(0xF6F1D5));
+   sprite.fillRect(x+13,y+10,3,4,col(0xF6F1D5));break;
+ }
+}
+
 }
 
 void Renderer::cloud(int x,int y,uint16_t bright,uint16_t shadow){
@@ -289,9 +377,9 @@ void Renderer::threat(const DinoGame &d){
  }
 }
 
-void Renderer::batteryIcon(uint16_t background) {
+void Renderer::batteryIcon(uint16_t background,int x) {
   // Compact status: x=88..145, y=2..11. Distinct from score/best fields.
-  const int x = 90, y = 3;
+  const int y = 3;
   const uint16_t fg = !battery_.available ? col(0xA7B1BA) :
       battery_.percent <= 20 ? col(0xFF6D67) :
       battery_.percent <= 45 ? col(0xF5BE62) : col(0x8EF0A0);
@@ -320,7 +408,9 @@ void Renderer::hud(uint8_t selection,const char* shortTitle,
  if(selection==2){accent=col(0xF9B56A);bg=col(0x554038);}
  if(selection==3){accent=col(0x95ECB6);bg=col(0x152138);}
  if(selection==4){accent=col(0xF781E6);bg=col(0x2C164A);}
- if(selection==5){accent=col(0xFFF0A3);bg=col(0x624B23);}
+ if(selection==5){accent=col(0x74B7FF);bg=col(0x19283F);}
+ if(selection==6){accent=col(0x53E3DB);bg=col(0x14233B);}
+ if(selection==7){accent=col(0xFFD45B);bg=col(0x163D36);}
  g.fillRect(0,0,cfg::W,14,bg);g.fillRect(0,13,cfg::W,1,accent);
  g.fillRect(3,3,16,9,accent);
  g.setTextColor(Black,accent);
@@ -344,7 +434,9 @@ void Renderer::panel(const char* gameName,const char* lvl,const char* hint,
  case 2:trim=col(0xF9B56A);break;
  case 3:trim=col(0x95ECB6);break;
  case 4:trim=col(0xF781E6);break;
- case 5:trim=col(0xFFF0A3);break;
+ case 5:trim=col(0x74B7FF);break;
+ case 6:trim=col(0x53E3DB);break;
+ case 7:trim=col(0xFFD45B);break;
  }
  g.fillRect(23,26,198,92,col(0x101420));
  chunky(g,20,24,200,92,col(0x111827),trim,col(0x44516C));
@@ -398,127 +490,365 @@ void Renderer::dino(const DinoGame& d){
 
 void Renderer::stackBackground(const StackGame& s){
  const int shift=int(s.scroll);
- if(s.biome==0){
-  // CLOCKWORK FOUNDRY: neon violet + hot pink on plum, distinct from every other game.
-  g.fillSprite(col(0x120927));g.fillRect(0,14,240,33,col(0x211040));
-  g.fillRect(0,47,240,48,col(0x3A2062));g.fillRect(0,95,240,29,col(0x4C2466));
-  for(int i=-1;i<7;i++){
-   const int x=i*48+3-wrap(shift/14,48);
-   g.fillRect(x+3,62,28,62,col(0x201238));
-   g.fillRect(x+7,56,20,8,col(0x74419D));
-   g.fillRect(x+11,73,5,13,col(0xF45BC4));g.fillRect(x+21,84,4,7,col(0x9D5EC4));
-   g.fillRect(x+16,25,4,35,col(0x351953));g.fillRect(x+13,22,11,5,col(0xBD68E5));
-  }
-  for(int i=0;i<8;i++){
-   const int x=wrap(i*53+22-shift/4,240);
-   g.fillRect(x,109,10,10,col(0xC54DE7));g.fillRect(x+3,110,3,8,col(0xFFA7E1));
-  }
- }else{
-  // SOLAR TEMPLE: high-key cream + pale gold + white, not desert orange or moonbase teal.
-  g.fillSprite(col(0xFFF1BE));g.fillRect(0,14,240,35,col(0xFFF6D5));
-  g.fillRect(0,49,240,49,col(0xF9DF86));g.fillRect(0,98,240,26,col(0xFFE5A2));
-  g.fillRect(183,23,30,30,col(0xFFFAEA));
-  g.fillRect(189,18,18,39,col(0xFFF3C0));
-  for(int i=-1;i<6;i++){
-   const int x=i*54+8-wrap(shift/18,54);
-   g.fillRect(x+4,65,37,59,col(0xEAC86E));
-   g.fillRect(x+7,60,31,7,col(0xFFF6DD));
-   g.fillRect(x+14,45,16,17,col(0xF5D583));
-   g.fillRect(x+18,78,9,32,col(0xFFEDB9));
-   g.fillRect(x+10,100,30,3,col(0xD9A947));
-  }
-  for(int i=0;i<8;i++){
-   const int x=wrap(i*37+13-shift/3,240);
-   g.fillRect(x,111,8,8,col(0xFFF8E8));g.fillRect(x+2,112,3,6,col(0xF4C85A));
-  }
+ // CLOCKWORK FOUNDRY: neon violet + hot pink on plum, distinct from Bird/Dino.
+ g.fillSprite(col(0x120927));g.fillRect(0,14,240,33,col(0x211040));
+ g.fillRect(0,47,240,48,col(0x3A2062));g.fillRect(0,95,240,29,col(0x4C2466));
+ for(int i=-1;i<7;i++){
+  const int x=i*48+3-wrap(shift/14,48);
+  g.fillRect(x+3,62,28,62,col(0x201238));
+  g.fillRect(x+7,56,20,8,col(0x74419D));
+  g.fillRect(x+11,73,5,13,col(0xF45BC4));g.fillRect(x+21,84,4,7,col(0x9D5EC4));
+  g.fillRect(x+16,25,4,35,col(0x351953));g.fillRect(x+13,22,11,5,col(0xBD68E5));
+ }
+ for(int i=0;i<8;i++){
+  const int x=wrap(i*53+22-shift/4,240);
+  g.fillRect(x,109,10,10,col(0xC54DE7));g.fillRect(x+3,110,3,8,col(0xFFA7E1));
  }
 }
-void Renderer::stackBlock(int x,int y,int w,int h,bool placed,int level,uint8_t biome){
- if(biome==0){
-  const uint16_t body=col(level%2?0xAB64D7:0x8242B9);
-  chunky(g,x,y,w,h,body,col(0xF98FE5),col(0x392151));
-  for(int k=4;k<w-2;k+=11)g.fillRect(x+k,y+3,3,2,col(0xD68DFA));
-  if(!placed)g.fillRect(x,y-2,w,2,col(0xFFB2F3));
- }else{
-  const uint16_t body=col(level%2?0xE7B942:0xF6D469);
-  chunky(g,x,y,w,h,body,col(0xFFFBEF),col(0xAD8539));
-  for(int k=4;k<w-2;k+=11)g.fillRect(x+k,y+3,3,2,col(0xFFF3C2));
-  if(!placed)g.fillRect(x,y-2,w,2,col(0xFFFDF2));
- }
+void Renderer::stackBlock(int x,int y,int w,int h,bool placed,int level){
+ const uint16_t body=col(level%2?0xAB64D7:0x8242B9);
+ chunky(g,x,y,w,h,body,col(0xF98FE5),col(0x392151));
+ for(int k=4;k<w-2;k+=11)g.fillRect(x+k,y+3,3,2,col(0xD68DFA));
+ if(!placed)g.fillRect(x,y-2,w,2,col(0xFFB2F3));
 }
 void Renderer::stack(const StackGame& s){
  stackBackground(s);
  const int height=8,base=116;
  const int cam=std::max(0,(s.count-9)*height);
- if(s.biome==0){
-  g.fillRect(0,121,240,14,col(0x251238));g.fillRect(0,121,240,2,col(0xFF73D5));
- }else{
-  g.fillRect(0,121,240,14,col(0x9E7B36));g.fillRect(0,121,240,2,col(0xFFF9E6));
- }
+ g.fillRect(0,121,240,14,col(0x251238));g.fillRect(0,121,240,2,col(0xFF73D5));
  for(int i=0;i<s.count;i++){
   const StackBlock& b=s.blocks[i];
   const int y=base-i*height+cam;
-  if(y>=14&&y<=132)stackBlock(int(b.x),y,int(b.width),height,true,i,s.biome);
+  if(y>=14&&y<=132)stackBlock(int(b.x),y,int(b.width),height,true,i);
  }
  const int movingY=base-s.count*height+cam;
  if(movingY>=14&&movingY<=132)
-  stackBlock(int(s.moving.x),movingY,int(s.moving.width),height,false,s.count,s.biome);
+  stackBlock(int(s.moving.x),movingY,int(s.moving.width),height,false,s.count);
  if(s.state==State::Playing){
   g.fillRect(5,18,111,10,col(0x21182C));g.setTextColor(White,col(0x21182C));
   g.drawString("DROP WHEN ALIGNED",8,19,1);
  }
- hud(4+s.biome,s.level().shortTitle,s.score,s.best[s.biome],s.flash>0);
- if(s.state==State::Ready)panel("TOWER STACK",s.level().title,"LOWER: DROP",s.score,s.best[s.biome],s.state,4+s.biome);
- else if(s.state==State::GameOver)panel("TOWER STACK",s.level().title,"",s.score,s.best[s.biome],s.state,4+s.biome);
+ hud(4,s.level().shortTitle,s.score,s.best[0],s.flash>0);
+ if(s.state==State::Ready)panel("TOWER STACK",s.level().title,"LOWER: DROP",s.score,s.best[0],s.state,4);
+ else if(s.state==State::GameOver)panel("TOWER STACK",s.level().title,"",s.score,s.best[0],s.state,4);
  else if(s.state==State::Dying)deathBanner("MISSED!");
 }
-void Renderer::selectionMenu(uint8_t cursor) {
- // Fits the native 240x135 LCD: 14px header, six 15px rows, 14px footer.
- const uint16_t bg=col(0x121A2A), panel=col(0x1C283A), ink=col(0xF6F4F0);
- static const char* items[6]={
-   "BIRD / MEADOW", "BIRD / NETHER", "DINO / BADLANDS",
-   "DINO / MOONBASE", "STACK / FOUNDRY", "STACK / SOLAR TEMPLE"
+
+void Renderer::tetris(const TetrisGame& t){
+ // Portrait 135x240, with the physical two-button edge at the bottom.
+ constexpr int x0=7,y0=22,cell=10;
+ static constexpr uint16_t pieceColors[7]={
+  col(0x30D8F0),col(0xFFE477),col(0xBC79F5),col(0x69EAA9),
+  col(0xFB7898),col(0x7799FF),col(0xFFA85C)
  };
- static const uint16_t accents[6]={
-   col(0x8DE873), col(0xFF8658), col(0xF9B56A),
-   col(0x95ECB6), col(0xF781E6), col(0xFFF0A3)
- };
+ const uint16_t bg=col(0x101525),grid=col(0x202C40);
  g.fillSprite(bg);
- for (int i=0;i<5;i++) {
-   int x=i*57+7;
-   g.fillRect(x,17,2,99,col(0x1B2537));
+ g.fillRect(0,0,135,20,col(0x19283F));
+ g.fillRect(0,19,135,2,col(0x5E9DF9));
+ g.setTextColor(col(0xE3F3FF),col(0x19283F));g.drawString("TETRIS",4,5,2);
+ batteryIcon(col(0x19283F),78);
+ g.fillRect(x0-2,y0-2,104,204,col(0x4F6E9B));
+ g.fillRect(x0,y0,100,200,col(0x0B1221));
+ for(int r=1;r<TetrisGame::Rows;r++)g.drawFastHLine(x0,y0+r*cell,100,grid);
+ for(int c=1;c<TetrisGame::Columns;c++)g.drawFastVLine(x0+c*cell,y0,200,grid);
+ for(int y=0;y<TetrisGame::Rows;y++)for(int x=0;x<TetrisGame::Columns;x++){
+  uint8_t id=t.cells[y][x];
+  if(!id)continue;
+  const int sx=x0+x*cell,sy=y0+y*cell;
+  chunky(g,sx+1,sy+1,9,9,pieceColors[id-1],col(0xF2F6FF),col(0x24314A));
  }
- g.fillRect(0,0,240,14,col(0x0B1020));
- g.setTextColor(ink,col(0x0B1020));
- g.drawString("SELECT GAME",5,3,1);
- batteryIcon(col(0x0B1020));
- g.setTextColor(col(0xB3C3DB),col(0x0B1020));
- g.drawRightString("6 WORLDS",237,4,1);
- for (uint8_t i=0;i<6;i++) {
-   const int y=18+i*16;
-   const bool chosen=i==cursor;
-   const uint16_t fill=chosen?col(0x303451):panel;
-   g.fillRect(6,y,228,15,fill);
-   if (chosen) {
-     g.fillRect(6,y,4,15,accents[i]);
-     g.drawRect(6,y,228,15,accents[i]);
-   } else {
-     g.fillRect(6,y,3,15,col(0x415063));
-   }
-   char line[26];snprintf(line,sizeof(line),"%u  %s",unsigned(i+1),items[i]);
-   g.setTextColor(chosen?accents[i]:ink,fill);
-   g.drawString(line,15,y+4,1);
-   if (chosen) {
-     g.setTextColor(col(0xFFE672),fill);
-     g.drawRightString("<",226,y+4,1);
-   }
+ if(t.state!=State::GameOver){
+  const uint16_t mask=TetrisGame::shape(t.falling.kind,t.falling.rotation);
+  const int gy=t.ghostY();
+  for(int y=0;y<4;y++)for(int x=0;x<4;x++)if(mask&(uint16_t(1)<<(4*y+x))){
+   const int gx=t.falling.x+x;
+   const int ghostY=gy+y;
+   if(gx>=0&&gx<TetrisGame::Columns&&ghostY>=0&&ghostY<TetrisGame::Rows)
+    g.drawRect(x0+gx*cell+2,y0+ghostY*cell+2,7,7,col(0x42566F));
+   const int py=t.falling.y+y;
+   if(gx>=0&&gx<TetrisGame::Columns&&py>=0&&py<TetrisGame::Rows)
+    chunky(g,x0+gx*cell+1,y0+py*cell+1,9,9,pieceColors[t.falling.kind],col(0xF6F8FF),col(0x1C2742));
+  }
  }
- g.fillRect(0,117,240,18,col(0x0B1020));
- g.setTextColor(col(0xFFE672),col(0x0B1020));
- g.drawCentreString("TOP: NEXT    BOTTOM: PLAY",120,123,1);
+ // Narrow side panel: upcoming shape and level/line progress.
+ g.fillRect(110,22,24,200,col(0x1A253A));
+ g.setTextColor(col(0xB0D8F6),col(0x1A253A));g.drawString("NEXT",110,26,1);
+ uint16_t next=TetrisGame::shape(t.nextKind,0);
+ for(int y=0;y<4;y++)for(int x=0;x<4;x++)if(next&(uint16_t(1)<<(4*y+x)))
+  g.fillRect(111+5*x,40+5*y,4,4,pieceColors[t.nextKind]);
+ g.setTextColor(col(0x90A9C6),col(0x1A253A));g.drawString("LV",113,79,1);
+ char label[12];snprintf(label,sizeof(label),"%u",unsigned(t.level()));
+ g.setTextColor(col(0xFFFFFF),col(0x1A253A));g.drawString(label,114,91,2);
+ g.setTextColor(col(0x90A9C6),col(0x1A253A));g.drawString("LN",113,121,1);
+ snprintf(label,sizeof(label),"%lu",static_cast<unsigned long>(t.lines));
+ g.setTextColor(col(0xFFFFFF),col(0x1A253A));g.drawString(label,111,135,1);
+ g.setTextColor(col(0x9BC8F7),col(0x1A253A));g.drawString("A<",112,183,1);
+ g.drawString("B>",112,194,1);
+ g.fillRect(0,224,135,16,col(0x19283F));
+ char scoreLine[24];snprintf(scoreLine,sizeof(scoreLine),"S:%lu",static_cast<unsigned long>(t.score));
+ g.setTextColor(col(0xFFE785),col(0x19283F));g.drawString(scoreLine,3,229,1);
+ char bestLine[24];snprintf(bestLine,sizeof(bestLine),"B:%lu",static_cast<unsigned long>(t.best));
+ g.setTextColor(col(0xA2F7D2),col(0x19283F));g.drawRightString(bestLine,133,229,1);
+ if(t.state==State::Ready||t.state==State::GameOver){
+  const uint16_t overlay=col(0x17243B),trim=col(0x74B7FF);
+  g.fillRect(16,67,103,111,overlay);g.drawRect(16,67,103,111,trim);
+  g.setTextColor(White,overlay);
+  g.drawCentreString(t.state==State::GameOver?"GAME OVER":"BLOCKY ARCADE",67,77,1);
+  g.setTextColor(col(0xFFE085),overlay);g.drawCentreString("TETRIS",67,93,2);
+  if(t.state==State::GameOver){
+   char endScore[26];snprintf(endScore,sizeof(endScore),"SCORE %lu",static_cast<unsigned long>(t.score));
+   g.setTextColor(White,overlay);g.drawCentreString(endScore,67,114,1);
+   g.setTextColor(col(0x8AE4C6),overlay);g.drawCentreString("TAP A/B: RETRY",67,141,1);
+  }else{
+   g.setTextColor(White,overlay);g.drawCentreString("A: LEFT  B: RIGHT",67,118,1);
+   g.drawCentreString("BOTH TAP: ROTATE",67,132,1);
+   g.setTextColor(col(0x8AE4C6),overlay);g.drawCentreString("TAP A/B: START",67,151,1);
+  }
+ }else if(t.flash>0){
+  g.drawRect(x0-2,y0-2,104,204,col(0xFFE28A));
+ }
 }
 
-void Renderer::screensaver(uint32_t elapsedMs){
+void Renderer::shooter(const ShooterGame& s){
+ const uint16_t ink=col(0xEAF9FF),space=col(0x0A1025),cyan=col(0x53E3DB);
+ g.fillSprite(space);
+ g.fillRect(0,14,240,111,col(0x0C1832));
+ for(int i=0;i<47;i++){
+  const int x=wrap(11+i*71+int(s.elapsed*(6+i%3*5)),240);
+  const int y=19+i*23%99;
+  g.fillRect(x,y,i%8?1:2,i%6?1:2,(i%3)?col(0x5C789F):col(0xA7D7F5));
+ }
+ g.fillRect(0,124,240,11,col(0x142A43));
+ g.drawFastHLine(0,124,240,col(0x245A75));
+ for(int i=0;i<12;i++)g.fillRect(i*23+4,131,11,2,col(0x21415D));
+ static constexpr uint16_t enemyColors[3]={
+   col(0xE8789C),col(0xFFCE69),col(0x88E2A2)
+ };
+ for(int row=0;row<ShooterGame::EnemyRows;row++)
+  for(int i=0;i<ShooterGame::EnemyCols;i++){
+   if(!s.enemies[row][i])continue;
+   const int x=int(s.enemyX(i)),y=int(s.enemyY(row));
+   uint16_t c=enemyColors[row];
+   g.fillRect(x+3,y,7,2,c);
+   g.fillRect(x+1,y+2,11,5,c);
+   g.fillRect(x,y+4,13,3,c);
+   g.fillRect(x+1,y+8,3,3,c);g.fillRect(x+9,y+8,3,3,c);
+   g.fillRect(x+3,y+4,2,2,col(0x16213D));
+   g.fillRect(x+8,y+4,2,2,col(0x16213D));
+  }
+ for(const auto& shot:s.playerShots)if(shot.active){
+  int x=int(shot.x),y=int(shot.y);
+  g.fillRect(x-1,y-5,3,7,col(0x5ED5F1));
+  g.fillRect(x,y-5,1,4,ink);
+ }
+ for(const auto& shot:s.enemyShots)if(shot.active){
+  int x=int(shot.x),y=int(shot.y);
+  g.fillRect(x-2,y-1,5,5,col(0xF18E62));
+  g.fillRect(x,y,1,3,col(0xFFEB9B));
+ }
+ if(s.state!=State::GameOver || s.lives){
+  // Angular, 19px wide fighter. Horizontal movement only.
+  const int x=int(s.playerX),y=115;
+  const bool blinking=s.invulnerable>0&&int(s.elapsed*12)%2;
+  if(!blinking){
+   g.fillRect(x-3,y-10,7,11,col(0xA9F8F2));
+   g.fillRect(x-1,y-12,3,6,ink);
+   g.fillRect(x-9,y-4,19,6,cyan);
+   g.fillRect(x-8,y-5,5,3,col(0x267EA2));
+   g.fillRect(x+4,y-5,5,3,col(0x267EA2));
+   g.fillRect(x-2,y-6,5,4,col(0x164C7C));
+   g.fillRect(x-5,y+1,3,3,col(0xFFAF62));
+   g.fillRect(x+3,y+1,3,3,col(0xFFAF62));
+  }
+ }
+ hud(6,"SHOOTER",s.score,s.best,s.flash>0);
+ // Lives and wave use the lower corners, outside the formation.
+ g.fillRect(3,113,43,10,col(0x14233B));
+ g.setTextColor(col(0xFFD9AA),col(0x14233B));
+ char label[24];snprintf(label,sizeof(label),"HP %u",unsigned(s.lives));
+ g.drawString(label,5,114,1);
+ g.fillRect(192,113,45,10,col(0x14233B));
+ snprintf(label,sizeof(label),"WAVE %u",unsigned(s.wave));
+ g.setTextColor(cyan,col(0x14233B));g.drawRightString(label,235,114,1);
+ if(s.state==State::Ready)panel("SPACE SHOOTER","AUTO-FIRE","TOP: LEFT  LOW: RIGHT",
+                                      s.score,s.best,s.state,6);
+ else if(s.state==State::GameOver)panel("SPACE SHOOTER","", "",s.score,s.best,s.state,6);
+}
+
+
+// Portrait traffic racer: both board buttons sit below the LCD. Each press
+// changes lane, road/traffic scroll automatically, and no accelerator exists.
+void Renderer::racing(const RacingGame& r){
+ const uint16_t grass=col(0x0A423E),road=col(0x253547),border=col(0xF2DCA1);
+ const uint16_t stripe=col(0x94D9CB),dark=col(0x10252E),accent=col(0xFFD45B);
+ const int laneX[3]={36,68,100};
+ g.fillSprite(grass);
+ // Animated roadside reflectors and checkerboard grass, distinct from all other games.
+ const int scroll=int(r.travel*2.0f)%48;
+ for(int i=-1;i<7;i++){
+  const int y=20+i*48+scroll;
+  g.fillRect(2,y,7,17,col(0x0C6560));
+  g.fillRect(126,y+12,7,17,col(0x0C6560));
+  g.fillRect(8,y+7,5,5,col(0x96E6C1));
+  g.fillRect(122,y+18,5,5,col(0x96E6C1));
+ }
+ g.fillRect(17,20,102,205,road);
+ g.fillRect(18,20,3,205,border);
+ g.fillRect(115,20,3,205,border);
+ g.drawFastVLine(23,20,205,col(0x667B80));
+ g.drawFastVLine(112,20,205,col(0x667B80));
+ for(int y=20+(scroll%30)-30;y<224;y+=30){
+  if(y+14>=21){
+   const int sy=std::max(y,21);
+   const int len=std::min(14-(sy-y),224-sy);
+   if(len>0){g.fillRect(52,sy,2,len,stripe);g.fillRect(84,sy,2,len,stripe);}
+  }
+ }
+ // Traffic cars have different colored bodies and a contrasting windshield.
+ static constexpr uint16_t trafficColors[5]={
+  col(0xF07B77),col(0xF3B95C),col(0x9A85F2),col(0xDAB2D6),col(0x79B9EB)
+ };
+ for(const auto& car:r.cars){
+  if(!car.active)continue;
+  const int x=laneX[car.lane]-10,y=int(car.y);
+  if(y>226||y+RacingGame::CarHeight<20)continue;
+  const uint16_t paint=trafficColors[car.paint%5];
+  g.fillRect(x+2,y,16,21,col(0x122532));
+  g.fillRect(x+3,y+2,14,17,paint);
+  g.fillRect(x+5,y+5,10,5,col(0x28435F));
+  g.fillRect(x+5,y+12,10,4,col(0xF7E5CD));
+  g.fillRect(x+1,y+3,2,5,col(0x152639));
+  g.fillRect(x+17,y+3,2,5,col(0x152639));
+  g.fillRect(x+4,y+18,4,2,col(0xFEE7A4));
+  g.fillRect(x+12,y+18,4,2,col(0xFEE7A4));
+ }
+ // Player car, larger than the traffic cars with signature cyan body.
+ const int x=laneX[r.lane]-10,y=RacingGame::PlayerTop;
+ g.fillRect(x+1,y+1,18,22,col(0x101B2E));
+ g.fillRect(x+3,y,14,22,col(0x42E0C6));
+ g.fillRect(x+5,y+3,10,6,col(0x1C5B78));
+ g.fillRect(x+5,y+12,10,5,col(0xE8FFFF));
+ g.fillRect(x+2,y+3,3,6,col(0x092C40));
+ g.fillRect(x+15,y+3,3,6,col(0x092C40));
+ g.fillRect(x+4,y+19,4,3,col(0xFF776F));
+ g.fillRect(x+12,y+19,4,3,col(0xFF776F));
+ g.fillRect(x+8,y-1,4,3,accent);
+ // Compact portrait HUD: show the persistent record and distance travelled.
+ g.fillRect(0,0,135,20,dark);
+ g.fillRect(0,19,135,2,accent);
+ g.setTextColor(col(0xFFF3D1),dark);g.drawString("RACER",4,4,2);
+ batteryIcon(dark,78);
+ g.fillRect(0,225,135,15,dark);
+ char value[32];snprintf(value,sizeof(value),"DIST %lu",(unsigned long)r.score);
+ g.setTextColor(accent,dark);g.drawString(value,4,228,1);
+ snprintf(value,sizeof(value),"BEST %lu",(unsigned long)r.best);
+ g.setTextColor(col(0xAFEEDB),dark);g.drawRightString(value,132,228,1);
+ if(r.state==State::Ready||r.state==State::GameOver){
+  const uint16_t pane=col(0x14253A);
+  g.fillRect(6,77,123,99,pane);
+  g.drawRect(6,77,123,99,accent);
+  g.fillRect(8,79,119,3,col(0x3AC8BA));
+  g.setTextColor(accent,pane);
+  g.drawCentreString(r.state==State::Ready?"TRAFFIC RACER":"CRASH!",67,87,2);
+  g.setTextColor(col(0xEDF9EF),pane);
+  if(r.state==State::Ready){
+   g.drawCentreString("AUTO DRIVING",67,111,1);
+   g.drawCentreString("TOP LEFT / LOW RIGHT",67,125,1);
+   g.setTextColor(col(0x8DE9D6),pane);g.drawCentreString("A/B: START",67,146,1);
+  }else{
+   char result[36];snprintf(result,sizeof(result),"SCORE %lu BEST %lu",(unsigned long)r.score,(unsigned long)r.best);
+   g.drawCentreString(result,67,114,1);
+   g.setTextColor(col(0x8DE9D6),pane);g.drawCentreString("A/B: RETRY",67,146,1);
+  }
+  g.setTextColor(col(0xC6D9E6),pane);
+  g.drawCentreString("HOLD BOTH: MENU",67,164,1);
+ }
+}
+
+void Renderer::selectionMenu(uint8_t cursor) {
+ // Five compact 18px cards per page, with 14px custom pixel lettering.
+ // HUD: 22px title, 5*18px rows starting at y=23, 20px footer (y=115).
+ static const char* titles[8]={
+   "BIRD MEADOW", "BIRD NETHER", "DINO BADLANDS", "DINO MOONBASE",
+   "TOWER FOUNDRY", "TETRIS", "SPACE SHOOTER", "TRAFFIC RACER"
+ };
+ static const uint16_t accents[8]={
+   col(0x8DE873), col(0xFF8658), col(0xF9B56A),
+   col(0x95ECB6), col(0xF781E6), col(0x74B7FF), col(0x53E3DB), col(0xFFD45B)
+ };
+ const uint8_t page=MenuLayout::pageFor(cursor);
+ const uint8_t start=MenuLayout::firstOnPage(cursor);
+ const uint16_t bg=col(0x101A2C), dark=col(0x0C1323), ink=col(0xE6F0F8);
+ g.fillSprite(bg);
+ // Branded navigation header; battery is visible on all menu pages.
+ g.fillRect(0,0,240,20,dark);
+ g.fillRect(0,0,3,20,col(0x4AE0D5));
+ g.fillRect(9,5,4,4,col(0x60E4D6));
+ g.fillRect(9,11,4,4,col(0xF9D477));
+ g.setTextColor(col(0xF4F7FA),dark);g.drawString("BLOCKY",18,1,2);
+ g.setTextColor(col(0x90ADCD),dark);g.drawString("ARCADE",105,6,1);
+ batteryIcon(dark,181);
+ // Slim, continuous progress track with one illuminated half.
+ g.fillRect(0,20,240,2,col(0x263B55));
+ g.fillRect(page*120,20,120,2,col(0x52DCCF));
+ for(uint8_t offset=0;offset<MenuLayout::PerPage;++offset){
+  const uint8_t i=uint8_t(start+offset);
+  if(i>=WorldCount)break;
+  const int y=23+offset*18;
+  const bool chosen=(i==cursor);
+  const uint16_t fill=chosen?col(0x293A55):(offset&1?col(0x18263C):col(0x1B2B43));
+  g.fillRect(4,y,232,18,fill);
+  if(chosen){
+   g.drawRect(4,y,232,18,accents[i]);
+   g.fillRect(4,y,4,18,accents[i]);
+   g.fillRect(6,y+1,1,16,col(0xFFFFFF));
+   // Highlighted selection has a brighter lane and a visible action chevron.
+   g.fillRect(212,y+2,18,14,col(0x344764));
+   g.fillRect(221,y+5,3,8,accents[i]);
+   g.fillRect(224,y+7,3,4,accents[i]);
+  }else{
+   g.fillRect(4,y,2,18,col(0x334A61));
+   g.fillRect(225,y+7,5,3,col(0x475A74));
+  }
+  // Number + small family icon + oversized original pixel label.
+  const uint16_t digit=chosen?accents[i]:col(0x8EA5C2);
+  g.setTextColor(digit,fill);
+  char number[3];snprintf(number,sizeof(number),"%u",unsigned(i+1));
+  g.drawString(number,10,y+5,1);
+  menuGameIcon(g,Worlds[i].game,25,y+1,accents[i]);
+  menuPixelText(g,titles[i],47,y+2,chosen?col(0xFFFFFF):ink);
+ }
+ // Compact control hints, two page lights, unambiguous current-page number.
+ g.fillRect(0,115,240,20,dark);
+ g.fillRect(0,115,240,1,col(0x334660));
+ g.fillRect(7,120,14,12,col(0x2E7D82));
+ g.setTextColor(col(0xF5FFFB),col(0x2E7D82));g.drawCentreString("A",14,122,1);
+ g.setTextColor(ink,dark);g.drawString("NEXT",26,122,1);
+ g.fillRect(69,120,14,12,col(0xB07456));
+ g.setTextColor(col(0xFFF7E6),col(0xB07456));g.drawCentreString("B",76,122,1);
+ g.setTextColor(ink,dark);g.drawString("PLAY",89,122,1);
+ for(uint8_t p=0;p<MenuLayout::PageCount;++p)
+  g.fillRect(172+p*12,124,7,5,p==page?col(0x5DE0D8):col(0x435A78));
+ char pageText[8];snprintf(pageText,sizeof(pageText),"%u/%u",unsigned(page+1),unsigned(MenuLayout::PageCount));
+ g.setTextColor(col(0xB7CDE4),dark);g.drawRightString(pageText,234,122,1);
+}
+
+void Renderer::screensaver(uint32_t elapsedMs,bool portrait){
+ if(portrait){
+  g.fillSprite(col(0x070717));
+  const int shift=int((elapsedMs/3000)%7)-3;
+  const uint16_t violet=col(0xAB73E3),pink=col(0xF0A8EC),dim=col(0x3C285B);
+  for(int i=0;i<17;i++){
+   const int x=wrap(i*41+int(elapsedMs/300),135),y=18+i*31%200;
+   g.fillRect(x,y,2,2,i%2?violet:dim);
+  }
+  g.fillRect(9,78+shift,117,83,col(0x1C1535));
+  g.drawRect(9,78+shift,117,83,dim);
+  g.setTextColor(pink,col(0x1C1535));g.drawCentreString("Oscar",67,93+shift,4);
+  g.setTextColor(col(0xB9A7D6),col(0x1C1535));
+  g.drawCentreString("PRESS BUTTON",67,137+shift,1);
+  return;
+ }
  // Deliberately low-complexity, mostly dark LCD screensaver; moved text every few seconds.
  g.fillSprite(col(0x070717));
  const int shift=int((elapsedMs/3000)%7)-3;

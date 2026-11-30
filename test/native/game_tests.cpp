@@ -1,6 +1,9 @@
 #include "BirdGame.h"
 #include "DinoGame.h"
 #include "StackGame.h"
+#include "TetrisGame.h"
+#include "ShooterGame.h"
+#include "RacingGame.h"
 #include "IdlePower.h"
 #include "Input.h"
 #include "ArcadeSelection.h"
@@ -92,7 +95,7 @@ static void testDino(){
  std::cout<<"PASS Dino: fixed jump, easy second jump, third blocked, platform landing, side collision, arcing projectiles\n";
 }
 static void testStack(){
- for(int i=0;i<2;++i){
+ for(int i=0;i<1;++i){
   StackGame s;s.biome=uint8_t(i);s.ready();
   assert(s.count==1&&s.moving.width==82);
   s.start();
@@ -124,9 +127,9 @@ static void testInputs(){
  std::cout<<"PASS Input: debounce, one edge per press, independent upper/lower\n";
 }
 static void testWorldCycle(){
- static_assert(WorldCount == 6, "six options required");
- const GameId kinds[]={GameId::Bird,GameId::Bird,GameId::Dino,GameId::Dino,GameId::Stack,GameId::Stack};
- const uint8_t biomes[]={0,1,0,1,0,1};
+ static_assert(WorldCount == 8, "eight options required");
+ const GameId kinds[]={GameId::Bird,GameId::Bird,GameId::Dino,GameId::Dino,GameId::Stack,GameId::Tetris,GameId::Shooter,GameId::Racing};
+ const uint8_t biomes[]={0,1,0,1,0,0,0,0};
  uint8_t selection=0;
  for(unsigned i=0;i<WorldCount*3;i++){
   assert(selection==i%WorldCount);
@@ -135,28 +138,137 @@ static void testWorldCycle(){
   selection=nextWorld(selection);
  }
  assert(selection==0);
- assert(sizeof(StackLevels)/sizeof(StackLevels[0])==2);
- std::cout<<"PASS Selection: six-option cycle x3, two Tower themes\n";
+ assert(sizeof(StackLevels)/sizeof(StackLevels[0])==1);
+ std::cout<<"PASS Selection: eight-option cycle x3, one Tower theme, Tetris, Shooter, Racing\n";
 }
 static void testIdlePower(){
  power::IdlePower idle(30000,60000);
  using power::Phase;
  idle.begin(100);
- assert(idle.update(30099,true)==Phase::Awake);
- assert(idle.update(30100,true)==Phase::Screensaver);
- assert(idle.update(60099,true)==Phase::Screensaver);
- assert(idle.update(60100,true)==Phase::DeepSleepDue);
+ assert(idle.update(30099)==Phase::Awake);
+ assert(idle.update(30100)==Phase::Screensaver);
+ assert(idle.update(60099)==Phase::Screensaver);
+ assert(idle.update(60100)==Phase::DeepSleepDue);
  idle.activity(70000);
- assert(idle.update(70000,true)==Phase::Awake);
- assert(idle.update(100001,false)==Phase::Awake); // no sleep during active play
- assert(idle.update(129999,true)==Phase::Awake);
- assert(idle.update(130000,true)==Phase::Awake); // still <30s since game
- assert(idle.update(130001,true)==Phase::Screensaver); // 30s since last activity
- idle.activity(130003); // wake press consumes input in main
- assert(idle.update(130003,true)==Phase::Awake);
+ assert(idle.update(70000)==Phase::Awake);
+ // No state/gameplay argument exists: even live/automatic play cannot reset idle.
+ assert(idle.update(100000)==Phase::Screensaver);
+ assert(idle.update(130000)==Phase::DeepSleepDue);
+ // Button activity in any mode immediately resets the timer.
+ idle.activity(130003);
+ assert(idle.update(130003)==Phase::Awake);
+ assert(idle.update(160002)==Phase::Awake);
+ assert(idle.update(160003)==Phase::Screensaver);
+ assert(idle.update(190003)==Phase::DeepSleepDue);
  // millis rollover semantics: unsigned subtraction intentionally wraps.
  idle.begin(UINT32_MAX-100);
- assert(idle.update(uint32_t(UINT32_MAX-100+30000u),true)==Phase::Screensaver);
- std::cout<<"PASS Sleep: 30s saver, 60s deep sleep, button reset, gameplay gate, overflow\n";
+ assert(idle.update(uint32_t(UINT32_MAX-100+30000u))==Phase::Screensaver);
+ std::cout<<"PASS Sleep: 30s Oscar/60s sleep from last button input, regardless of game state; rollover\n";
 }
-int main(){testWorldCycle();testBird();testDino();testStack();testInputs();testIdlePower();std::cout<<"ALL NATIVE GAME TESTS PASSED\n";}
+static void testTetris(){
+ TetrisGame t;t.seed(12345);t.start();
+ assert(t.state==State::Playing&&t.score==0&&t.lines==0&&t.level()==1);
+ for(int kind=0;kind<7;kind++)for(int rot=0;rot<4;rot++){
+  uint16_t mask=TetrisGame::shape(uint8_t(kind),uint8_t(rot));
+  int count=0;for(int b=0;b<16;b++)if(mask&(uint16_t(1)<<b))count++;
+  assert(count==4);
+ }
+ assert(TetrisGame::shape(1,0)==TetrisGame::shape(1,1));
+ t.testSetPiece(1,0,-1,0); // O occupies local x=1..2, so -1 is legal.
+ assert(!t.left());assert(t.right());
+ t.testSetPiece(0,1,7,1); // Rotate near right wall: kick left.
+ assert(t.rotate()&&t.falling.rotation==2&&t.falling.x<=6);
+ t.ready();t.start();
+ for(int x=0;x<8;x++)t.testFill(x,19,1);
+ t.testSetPiece(1,0,7,17); // O fills x=8,9 on rows 18 and 19.
+ t.testLock();
+ assert(t.lines==1&&t.score==100&&t.state==State::Playing);
+ assert(t.cells[19][8]==2&&t.cells[19][9]==2); // former row 18 shifts down
+ assert(t.cells[19][0]==0);
+ t.testSetPiece(0,0,3,-3);t.testLock(); // deliberate above-top lock
+ assert(t.state==State::GameOver&&t.best==100);
+ uint32_t value=0;assert(t.takeRecord(value)&&value==100);
+ assert(!t.takeRecord(value));
+ t.start();assert(t.best==100&&t.score==0&&t.lines==0);
+ assert(t.softDrop()&&t.score==1);
+ t.start();int startY=t.falling.y;
+ for(int i=0;i<60;i++)t.update(1.0f/60.0f);
+ assert(t.falling.y>startY);
+ std::cout<<"PASS Tetris: all seven piece rotations, bounds, wall kick, line clear, score, top-out, record, gravity\n";
+}
+static void testShooter(){
+ ShooterGame s;s.seed(1234567);s.ready();
+ assert(s.state==State::Ready&&s.lives==3&&s.wave==1&&s.aliveCount()==21);
+ s.start();assert(s.state==State::Playing&&s.score==0);
+ s.move(-1);assert(s.playerX==115);
+ s.move(1);assert(s.playerX==120);
+ for(int i=0;i<90;i++)s.move(-1);
+ assert(s.playerX==10);
+ for(int i=0;i<90;i++)s.move(1);
+ assert(s.playerX==230);
+ s.playerX=120;
+ s.update(.1f);s.update(.1f);
+ bool fired=false;for(const auto& shot:s.playerShots)fired|=shot.active;
+ assert(fired); // shooting requires no user fire input
+ // Clear a controlled target with an upward shot and record high score.
+ const int targetCol=0,targetRow=0;
+ s.testPlacePlayerShot(s.enemyX(targetCol)+5,s.enemyY(targetRow)+7);
+ s.update(.016f);
+ assert(!s.enemies[targetRow][targetCol]);
+ assert(s.score==10&&s.best==10);
+ uint32_t saved=0;assert(s.takeRecord(saved)&&saved==10);
+ assert(!s.takeRecord(saved));
+ // When the formation is cleared a fresh wave arrives.
+ s.testRemoveAllEnemies();s.update(.016f);
+ assert(s.wave==2&&s.aliveCount()==21);
+ // Incoming fire costs one life; grace period prevents instant multiple hits.
+ s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ assert(s.lives==2&&s.state==State::Playing);
+ s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ assert(s.lives==2);
+ for(int i=0;i<90;i++)s.update(.016f);
+ s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ assert(s.lives==1);
+ for(int i=0;i<90;i++)s.update(.016f);
+ s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ assert(s.lives==0&&s.state==State::GameOver);
+ s.start();assert(s.lives==3&&s.score==0&&s.best>=10);
+ std::cout<<"PASS Shooter: auto-fire, horizontal bounds, aliens, scoring, waves, 3 lives, grace and NVS\n";
+}
+static void testRacing(){
+ RacingGame r;r.seed(12345);r.ready();
+ assert(r.state==State::Ready&&r.lane==1&&r.score==0);
+ assert(r.roadSpeed()>=60.0f);
+ r.start();assert(r.state==State::Playing);
+ r.steer(-1);assert(r.lane==0);
+ r.steer(-1);assert(r.lane==0);
+ r.steer(1);r.steer(1);r.steer(1);assert(r.lane==2);
+ r.steer(-1);assert(r.lane==1);
+ // Avoid a car by steering; passing it grants an explicit bonus.
+ r.testAddCar(0,236.0f);
+ r.update(.1f);
+ assert(r.state==State::Playing&&r.passed==1&&r.score>=25);
+ float prior=r.roadSpeed();
+ r.testSetTravel(1600);assert(r.roadSpeed()>prior);
+ // Swept collision is reliable even during a long (capped) frame.
+ r.testAddCar(1,186.0f);
+ r.update(.1f);
+ assert(r.state==State::GameOver&&r.best==r.score);
+ uint32_t saved=0;assert(r.takeRecord(saved)&&saved==r.best&&saved>=1600);
+ assert(!r.takeRecord(saved));
+ r.start();assert(r.best==saved&&r.lane==1&&r.score==0);
+ r.testAddCar(0,196.0f);r.update(.016f);
+ assert(r.state==State::Playing); // other-lane car is harmless
+ r.testAddCar(1,196.0f);r.update(.016f);
+ assert(r.state==State::GameOver);
+ r.start();
+ // Stress traffic spawning and recycling with player far from traffic when possible.
+ for(int i=0;i<12000;i++){
+  r.update(1.0f/60);
+  int count=0;for(const auto& c:r.cars)if(c.active)++count;
+  assert(count<=RacingGame::MaxCars);
+  if(r.state==State::GameOver)r.start();
+ }
+ std::cout<<"PASS Racing: lane limits, automatic travel, traffic pass, swept collision, record and fixed-size spawn\n";
+}
+int main(){testRacing();testWorldCycle();testBird();testDino();testStack();testTetris();testShooter();testInputs();testIdlePower();std::cout<<"ALL NATIVE GAME TESTS PASSED\n";}
