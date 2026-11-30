@@ -27,9 +27,9 @@ for p in sorted(out.glob('*.ppm')):
         assert im.size == (135,240), f'Expected portrait framebuffer: {p.stem}: {im.size}'
     if p.stem in ('menu_page_1_foundry','menu_page_2_tetris'):
         number_lines=[line for line in labels if line.split('|')[1]=='10' and line.split('|')[3]=='1' and line.split('|')[-1].isdigit()]
-        expected_count=5 if p.stem=='menu_page_1_foundry' else 3
+        expected_count=5 if p.stem=='menu_page_1_foundry' else 4
         assert len(number_lines)==expected_count, f'Incorrect visible entry count: {p.stem}: {number_lines}'
-        expected='12345' if p.stem=='menu_page_1_foundry' else '678'
+        expected='12345' if p.stem=='menu_page_1_foundry' else '6789'
         assert ''.join(line.split('|')[-1] for line in number_lines)==expected, f'Incorrect page entries: {p.stem}'
         assert any(row.endswith('|BLOCKY') and row.split('|')[3]=='2' for row in labels), 'Menu must have branded header'
         # The 14-pixel glyphs are rasterized by C++ (not captured as stub text); confirm
@@ -81,4 +81,4 @@ for i,label in enumerate(labels):
     paint.rectangle((x-1,y-1,x+cellw+1,y+cellh+1),outline=colors[i],width=2)
     paint.text((x+8,y+cellh+8),f'{i+1}. {label}',font=labelFont,fill=colors[i])
 panel.save(out/'eight-options-preview.png',optimize=True)
-print('PASS: eight C++ renderer previews, five/three-row menu pagination, two Oscar orientations')
+print('PASS: eight C++ renderer previews, five/four-row menu pagination, two Oscar orientations')

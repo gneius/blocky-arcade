@@ -2,6 +2,7 @@
 
 ## Upcoming — Portrait Space Shooter and bouncing Oscar (PR)
 
+- Added Bluetooth Classic audio discovery, saved device and volume settings, and game sound effects.
 - Removed the GitHub Actions workflow; native regression tests remain available locally.
 - Simplified game dispatch and button-control flow without changing the game controls.
 - Avoid spawning racing traffic in an already occupied lane near the spawn; skip the spawn if all lanes are occupied.

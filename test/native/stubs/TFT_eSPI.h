@@ -37,6 +37,18 @@ public:
      for(int xx=std::max(0,x);xx<std::min(w_,x+w);++xx)pixels_[yy*w_+xx]=c;
  }
  void drawPixel(int x,int y,uint16_t c){if(x>=0&&y>=0&&x<w_&&y<h_)pixels_[y*w_+x]=c;}
+ void drawLine(int x0,int y0,int x1,int y1,uint16_t c){
+   const int dx=std::abs(x1-x0),sx=x0<x1?1:-1;
+   const int dy=-std::abs(y1-y0),sy=y0<y1?1:-1;
+   int error=dx+dy;
+   for(;;){
+     drawPixel(x0,y0,c);
+     if(x0==x1&&y0==y1)break;
+     const int twice=2*error;
+     if(twice>=dy){error+=dy;x0+=sx;}
+     if(twice<=dx){error+=dx;y0+=sy;}
+   }
+ }
  void drawFastHLine(int x,int y,int w,uint16_t c){fillRect(x,y,w,1,c);}
  void drawFastVLine(int x,int y,int h,uint16_t c){fillRect(x,y,1,h,c);}
  void drawRect(int x,int y,int w,int h,uint16_t c){drawFastHLine(x,y,w,c);drawFastHLine(x,y+h-1,w,c);drawFastVLine(x,y,h,c);drawFastVLine(x+w-1,y,h,c);}
