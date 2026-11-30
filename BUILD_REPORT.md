@@ -1,4 +1,14 @@
-# Blocky Arcade v6.10 — Verification and hardware checklist
+# Blocky Arcade — Verification and hardware checklist (portrait shooter PR)
+
+## PR change verification
+
+- Space Shooter now draws and plays in 135×240 portrait; the selection menu stays 240×135 landscape.
+- Oscar is a moving, bouncing panel in both orientations, using independent reflected X/Y motion.
+- Tetris remains unchanged: short simultaneous tap rotates, bottom-hold soft drop, one-second simultaneous hold opens menu. No hard drop.
+- Unit and firmware integration tests cover geometry, menu orientation, Oscar bounds/reflections, and Tetris's one-second chord.
+- Test command: `bash test/native/run.sh`. Actual ESP32 compilation/flash and device-side timing still require hardware verification.
+
+## Previous v6.10 baseline
 
 ## Implemented in the downloadable source
 

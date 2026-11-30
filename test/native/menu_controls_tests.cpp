@@ -84,6 +84,8 @@ int main(){
  assert(ui.update(250,false,false,false,false,true)==Event::None);
  ui.begin(false);
  assert(ui.update(100,true,true,true,true,true)==Event::None);
+ assert(ui.update(500,false,false,true,true,true)==Event::None); // No hard drop
+ assert(ui.update(950,false,false,true,true,true)==Event::None); // Still waiting for the menu
  assert(ui.update(1099,false,false,true,true,true)==Event::None);
  assert(ui.update(1100,false,false,true,true,true)==Event::OpenMenu);
  assert(ui.update(1120,false,false,false,false,true)==Event::None);
@@ -116,6 +118,6 @@ int main(){
  assert(ui.update(1100,false,false,true,true,false,false,true)==Event::OpenMenu);
  std::cout<<"PASS Racing controls: left/right repeat, short chord suppressed, 1s menu\n";
  std::cout<<"PASS Shooter controls: A-left, B-right, hold-repeat, short chord consumed, 1s menu\n";
- std::cout<<"PASS Tetris controls: A-left, B-right, B-soft-drop, short chord rotate, long chord menu\n";
+ std::cout<<"PASS Tetris controls: A-left, B-right, B-soft-drop, short chord rotate, 1s menu, NO hard drop\n";
  std::cout<<"PASS: menu key policy, no-op top, 1s chord, hold and abort, action suppression, menu selection and rollover\n";
 }

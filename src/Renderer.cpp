@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "OscarMotion.h"
 #include "ArcadeSelection.h"
 #include "MenuLayout.h"
 #include "Config.h"
@@ -610,25 +611,23 @@ void Renderer::tetris(const TetrisGame& t){
 }
 
 void Renderer::shooter(const ShooterGame& s){
- const uint16_t ink=col(0xEAF9FF),space=col(0x0A1025),cyan=col(0x53E3DB);
+ // Portrait 135x240. The ship moves across the bottom of a tall playfield.
+ const uint16_t ink=col(0xEAF9FF),space=col(0x0A1025),dark=col(0x15253D),cyan=col(0x53E3DB);
  g.fillSprite(space);
- g.fillRect(0,14,240,111,col(0x0C1832));
+ g.fillRect(0,28,ShooterGame::Width,198,col(0x0C1832));
  for(int i=0;i<47;i++){
-  const int x=wrap(11+i*71+int(s.elapsed*(6+i%3*5)),240);
-  const int y=19+i*23%99;
+  const int x=wrap(11+i*71+int(s.elapsed*(6+i%3*5)),ShooterGame::Width);
+  const int y=29+(i*37)%193;
   g.fillRect(x,y,i%8?1:2,i%6?1:2,(i%3)?col(0x5C789F):col(0xA7D7F5));
  }
- g.fillRect(0,124,240,11,col(0x142A43));
- g.drawFastHLine(0,124,240,col(0x245A75));
- for(int i=0;i<12;i++)g.fillRect(i*23+4,131,11,2,col(0x21415D));
- static constexpr uint16_t enemyColors[3]={
-   col(0xE8789C),col(0xFFCE69),col(0x88E2A2)
+ static constexpr uint16_t enemyColors[ShooterGame::EnemyRows]={
+   col(0xE8789C),col(0xFFCE69),col(0x88E2A2),col(0xA5A6F8)
  };
  for(int row=0;row<ShooterGame::EnemyRows;row++)
   for(int i=0;i<ShooterGame::EnemyCols;i++){
    if(!s.enemies[row][i])continue;
    const int x=int(s.enemyX(i)),y=int(s.enemyY(row));
-   uint16_t c=enemyColors[row];
+   const uint16_t c=enemyColors[row];
    g.fillRect(x+3,y,7,2,c);
    g.fillRect(x+1,y+2,11,5,c);
    g.fillRect(x,y+4,13,3,c);
@@ -637,18 +636,17 @@ void Renderer::shooter(const ShooterGame& s){
    g.fillRect(x+8,y+4,2,2,col(0x16213D));
   }
  for(const auto& shot:s.playerShots)if(shot.active){
-  int x=int(shot.x),y=int(shot.y);
+  const int x=int(shot.x),y=int(shot.y);
   g.fillRect(x-1,y-5,3,7,col(0x5ED5F1));
   g.fillRect(x,y-5,1,4,ink);
  }
  for(const auto& shot:s.enemyShots)if(shot.active){
-  int x=int(shot.x),y=int(shot.y);
+  const int x=int(shot.x),y=int(shot.y);
   g.fillRect(x-2,y-1,5,5,col(0xF18E62));
   g.fillRect(x,y,1,3,col(0xFFEB9B));
  }
  if(s.state!=State::GameOver || s.lives){
-  // Angular, 19px wide fighter. Horizontal movement only.
-  const int x=int(s.playerX),y=115;
+  const int x=int(s.playerX),y=ShooterGame::PlayerY;
   const bool blinking=s.invulnerable>0&&int(s.elapsed*12)%2;
   if(!blinking){
    g.fillRect(x-3,y-10,7,11,col(0xA9F8F2));
@@ -661,20 +659,37 @@ void Renderer::shooter(const ShooterGame& s){
    g.fillRect(x+3,y+1,3,3,col(0xFFAF62));
   }
  }
- hud(6,"SHOOTER",s.score,s.best,s.flash>0);
- // Lives and wave use the lower corners, outside the formation.
- g.fillRect(3,113,43,10,col(0x14233B));
- g.setTextColor(col(0xFFD9AA),col(0x14233B));
- char label[24];snprintf(label,sizeof(label),"HP %u",unsigned(s.lives));
- g.drawString(label,5,114,1);
- g.fillRect(192,113,45,10,col(0x14233B));
+ // Portrait HUD: title/battery/scores at top, lives and wave at bottom.
+ g.fillRect(0,0,135,28,dark);
+ g.fillRect(0,27,135,1,cyan);
+ g.setTextColor(ink,dark);g.drawString("SHOOTER",4,1,2);
+ batteryIcon(dark,78);
+ char label[32];snprintf(label,sizeof(label),"S:%lu",static_cast<unsigned long>(s.score));
+ g.setTextColor(col(0xFFDF9E),dark);g.drawString(label,4,18,1);
+ snprintf(label,sizeof(label),"B:%lu",static_cast<unsigned long>(s.best));
+ g.setTextColor(col(0xACF7E3),dark);g.drawRightString(label,132,18,1);
+ g.fillRect(0,226,135,14,dark);
+ g.setTextColor(col(0xFFD9AA),dark);
+ snprintf(label,sizeof(label),"HP %u",unsigned(s.lives));
+ g.drawString(label,4,230,1);
  snprintf(label,sizeof(label),"WAVE %u",unsigned(s.wave));
- g.setTextColor(cyan,col(0x14233B));g.drawRightString(label,235,114,1);
- if(s.state==State::Ready)panel("SPACE SHOOTER","AUTO-FIRE","TOP: LEFT  LOW: RIGHT",
-                                      s.score,s.best,s.state,6);
- else if(s.state==State::GameOver)panel("SPACE SHOOTER","", "",s.score,s.best,s.state,6);
+ g.setTextColor(cyan,dark);g.drawRightString(label,132,230,1);
+ if(s.state==State::Ready||s.state==State::GameOver){
+  const uint16_t pane=col(0x14243C),edge=col(0x56DACC);
+  g.fillRect(8,98,119,68,pane);g.drawRect(8,98,119,68,edge);
+  g.setTextColor(ink,pane);
+  g.drawCentreString(s.state==State::Ready?"SPACE":"GAME OVER",67,105,2);
+  if(s.state==State::Ready){
+   g.drawCentreString("SHOOTER",67,120,2);
+   g.setTextColor(col(0xFFDB9C),pane);g.drawCentreString("AUTO FIRE",67,140,1);
+   g.setTextColor(col(0x9EEDE0),pane);g.drawCentreString("A LEFT / B RIGHT",67,152,1);
+  }else{
+   snprintf(label,sizeof(label),"SCORE %lu",static_cast<unsigned long>(s.score));
+   g.setTextColor(col(0xFFDB9C),pane);g.drawCentreString(label,67,134,1);
+   g.setTextColor(col(0x9EEDE0),pane);g.drawCentreString("A/B: RETRY",67,148,1);
+  }
+ }
 }
-
 
 // Portrait traffic racer: both board buttons sit below the LCD. Each press
 // changes lane, road/traffic scroll automatically, and no accelerator exists.
@@ -834,36 +849,22 @@ void Renderer::selectionMenu(uint8_t cursor) {
 }
 
 void Renderer::screensaver(uint32_t elapsedMs,bool portrait){
- if(portrait){
-  g.fillSprite(col(0x070717));
-  const int shift=int((elapsedMs/3000)%7)-3;
-  const uint16_t violet=col(0xAB73E3),pink=col(0xF0A8EC),dim=col(0x3C285B);
-  for(int i=0;i<17;i++){
-   const int x=wrap(i*41+int(elapsedMs/300),135),y=18+i*31%200;
-   g.fillRect(x,y,2,2,i%2?violet:dim);
-  }
-  g.fillRect(9,78+shift,117,83,col(0x1C1535));
-  g.drawRect(9,78+shift,117,83,dim);
-  g.setTextColor(pink,col(0x1C1535));g.drawCentreString("Oscar",67,93+shift,4);
-  g.setTextColor(col(0xB9A7D6),col(0x1C1535));
-  g.drawCentreString("PRESS BUTTON",67,137+shift,1);
-  return;
- }
- // Deliberately low-complexity, mostly dark LCD screensaver; moved text every few seconds.
- g.fillSprite(col(0x070717));
- const int shift=int((elapsedMs/3000)%7)-3;
+ // Animate Oscar as a bouncing word panel, reflecting off all four edges
+ // of the currently active 135x240 or 240x135 framebuffer.
+ const oscar::Position p=oscar::position(elapsedMs,portrait);
+ const uint16_t bg=col(0x070717),pane=col(0x1C1535);
  const uint16_t violet=col(0xAB73E3),pink=col(0xF0A8EC),dim=col(0x3C285B);
- for(int i=0;i<16;i++){
-  const int x=(i*61+11+int(elapsedMs/230)%240)%240;
-  const int y=17+(i*43)%100;
-  g.fillRect(x,y,1+(i%3==0),1+(i%5==0),i%2?dim:violet);
+ g.fillSprite(bg);
+ const int width=portrait?cfg::PortraitW:cfg::W;
+ const int height=portrait?cfg::PortraitH:cfg::H;
+ for(int i=0;i<21;i++){
+  const int x=(i*37+11)%width,y=(i*53+7)%height;
+  g.fillRect(x,y,1+(i%5==0),1+(i%7==0),i%2?dim:violet);
  }
- g.fillRect(27+shift,38,186,62,col(0x1C1535));
- g.drawRect(27+shift,38,186,62,dim);
- g.fillRect(31+shift,42,178,2,violet);
- g.setTextColor(pink,col(0x1C1535));
- g.drawCentreString("Oscar",120+shift,50,4);
- g.setTextColor(col(0xB9A7D6),col(0x1C1535));
- g.drawCentreString("PRESS ANY BUTTON",120+shift,86,1);
+ g.fillRect(p.x,p.y,oscar::BoxWidth,oscar::BoxHeight,pane);
+ g.drawRect(p.x,p.y,oscar::BoxWidth,oscar::BoxHeight,dim);
+ g.fillRect(p.x+5,p.y+4,oscar::BoxWidth-10,2,violet);
+ g.setTextColor(pink,pane);
+ g.drawCentreString("Oscar",p.x+oscar::BoxWidth/2,p.y+9,4);
 }
 } // namespace game
