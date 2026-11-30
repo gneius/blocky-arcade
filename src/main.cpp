@@ -16,6 +16,7 @@
 #include "ArcadeControls.h"
 #include "BatteryMonitor.h"
 #include "IdlePower.h"
+#include "BluetoothAudio.h"
 
 using namespace game;
 static TFT_eSPI display;
@@ -37,6 +38,14 @@ static bool nvsAvailable=false;
 static uint8_t selection=4; // Default starting game: Tower Stack / Foundry.
 static uint8_t menuCursor=4; // Menu highlight never changes the active game.
 static control::ArcadeControls controls;
+static audio::BluetoothAudio bluetooth;
+static bool bluetoothSettings=false;
+static bool settingsWaitRelease=false;
+static unsigned settingsCursor=0;
+static constexpr unsigned MaxVisibleDevices=12;
+static audio::Device settingsDevices[MaxVisibleDevices];
+static unsigned settingsDeviceCount=0;
+static bool settingsScanActive=false;
 static uint32_t guardUntil=0;
 static uint32_t lastTick=0,lastFrame=0,reportedAt=0;
 static uint32_t frames=0;
@@ -71,7 +80,7 @@ static uint32_t currentScore(){
  }
  return racer.score;
 }
-[[maybe_unused]] static State currentState(){
+static State currentState(){
  switch(currentGame()){
   case GameId::Bird:return bird.state;
   case GameId::Dino:return dino.state;
@@ -183,10 +192,25 @@ static void setOrientation(bool portrait){
  }
  screenPortrait=portrait;
 }
+static void refreshBluetoothDevices(){
+ settingsDeviceCount=0;
+ const unsigned count=bluetooth.deviceCount();
+ for(unsigned i=0;i<count && settingsDeviceCount<MaxVisibleDevices;++i){
+  if(bluetooth.device(i,settingsDevices[settingsDeviceCount]))++settingsDeviceCount;
+ }
+}
 static void drawFrame(){
  const GameId game=currentGame();
- setOrientation(!controls.menuOpen()&&(game==GameId::Tetris||game==GameId::Shooter||game==GameId::Racing));
+ setOrientation(!bluetoothSettings&&!controls.menuOpen()&&(game==GameId::Tetris||game==GameId::Shooter||game==GameId::Racing));
  renderer.setBattery(batteryMonitor.status());
+ if(bluetoothSettings){
+  const char* names[MaxVisibleDevices];
+  for(unsigned i=0;i<settingsDeviceCount;++i)names[i]=settingsDevices[i].name;
+  renderer.bluetoothSettings(settingsCursor,bluetooth.scanning(),bluetooth.connected(),
+                             bluetooth.volume(),names,settingsDeviceCount);
+  framebuffer.pushSprite(0,0);
+  return;
+ }
  if(controls.menuOpen()){renderer.selectionMenu(menuCursor);framebuffer.pushSprite(0,0);return;}
  switch(game){
   case GameId::Bird:renderer.bird(bird);break;
@@ -306,6 +330,7 @@ void setup(){
    legacy.end();
   }
  }
+ bluetooth.begin();
  tetris.seed(micros()^0xA463C9EDu);
  shooter.seed(micros()^0x5389182Bu);
  racer.seed(micros()^0x9C8D217Bu);
@@ -333,6 +358,7 @@ void setup(){
 }
 void loop(){
  const uint32_t now=millis();
+ bluetooth.update();
  topButton.poll(digitalRead(cfg::PinUpper)==LOW,now,cfg::DebounceMs);
  bottomButton.poll(digitalRead(cfg::PinLower)==LOW,now,cfg::DebounceMs);
  const bool upperEdge=topButton.press();
@@ -345,9 +371,42 @@ void loop(){
  // A held button remains physical activity (e.g. steering); gameplay progress
  // by itself cannot reset the timer. The screensaver pauses game simulation.
  if(upperEdge||lowerEdge||upperDown||lowerDown)idle.activity(now);
+ if(bluetoothSettings && settingsScanActive && !bluetooth.scanning()){
+  const unsigned oldCount=settingsDeviceCount;
+  refreshBluetoothDevices();
+  if(settingsCursor>oldCount)settingsCursor+=settingsDeviceCount-oldCount;
+  settingsScanActive=false;
+ }
  if(showingSaver&&(upperEdge||lowerEdge)){
-  controls.consumeUntilReleased();
+  if(bluetoothSettings)settingsWaitRelease=true;
+  else controls.consumeUntilReleased();
   drawFrame();
+ }else if(bluetoothSettings){
+  if(settingsWaitRelease){
+   if(!upperDown&&!lowerDown)settingsWaitRelease=false;
+  }else if(upperEdge&&!lowerDown){
+   settingsCursor=(settingsCursor+1)%(settingsDeviceCount+3);
+   drawFrame();
+  }else if(lowerEdge&&!upperDown){
+   if(settingsCursor==0){
+    if(!bluetooth.scanning()){
+     bluetooth.scan();
+     settingsScanActive=bluetooth.scanning();
+     settingsDeviceCount=0;
+    }
+   }else if(settingsCursor<=settingsDeviceCount){
+    bluetooth.connect(settingsCursor-1);
+   }else if(settingsCursor==settingsDeviceCount+1){
+    bluetooth.setVolume(uint8_t((bluetooth.volume()+10)%110));
+    bluetooth.play(660,100);
+   }else{
+    bluetoothSettings=false;
+    controls.begin(true,true);
+    menuCursor=WorldCount;
+   }
+   settingsWaitRelease=true;
+   drawFrame();
+  }
  }else{
   const GameId game=currentGame();
   const control::Event event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,game==GameId::Tetris,game==GameId::Shooter,game==GameId::Racing);
@@ -358,11 +417,21 @@ void loop(){
     drawFrame();
     break;
    case control::Event::Next:
-    menuCursor=nextWorld(menuCursor);
-    Serial.printf("Menu highlight %u/%u\n",unsigned(menuCursor+1),unsigned(WorldCount));
+    menuCursor=uint8_t((menuCursor+1)%(WorldCount+1));
+    Serial.printf("Menu highlight %u/%u\n",unsigned(menuCursor+1),unsigned(WorldCount+1));
     drawFrame();
     break;
    case control::Event::Select:
+    if(menuCursor==WorldCount){
+     bluetoothSettings=true;
+     settingsWaitRelease=true;
+     settingsCursor=0;
+     settingsScanActive=bluetooth.scanning();
+     if(settingsScanActive)settingsDeviceCount=0;
+     else refreshBluetoothDevices();
+     drawFrame();
+     break;
+    }
     selection=menuCursor;
     readySelection();
     primary(); // bottom confirmation selects AND starts the game
@@ -371,7 +440,7 @@ void loop(){
     drawFrame();
     break;
    case control::Event::Action:
-    if(int32_t(now-guardUntil)>=0)primary();
+    if(int32_t(now-guardUntil)>=0){primary();bluetooth.play(440,65);}
     break;
    case control::Event::Left:
    case control::Event::Right:
@@ -381,6 +450,7 @@ void loop(){
      if(game==GameId::Tetris)tetrisMove(event);
      else if(game==GameId::Shooter)shooterMove(event);
      else if(game==GameId::Racing)racingMove(event);
+     bluetooth.play(event==control::Event::Rotate?660:440,45);
     }
     break;
    case control::Event::None:break;
@@ -411,7 +481,7 @@ void loop(){
  }
 
  batteryMonitor.update(now);
- if(controls.gameplayPaused()){
+ if(bluetoothSettings||controls.gameplayPaused()){
   // Freeze live gameplay while the menu is open or a 1-second chord is pending.
   // Reset the time accumulator so resuming does not teleport obstacles or the bird.
   lastTick=micros();accumulator=0.0f;
@@ -426,10 +496,16 @@ void loop(){
  if(delta>.10f)delta=.10f;
  accumulator+=delta;
  unsigned updates=0;
+ const uint32_t previousScore=currentScore();
+ const State previousState=currentState();
+ const uint32_t previousPassed=racer.passed;
  while(accumulator>=cfg::Step&&updates<6){
   step(cfg::Step);accumulator-=cfg::Step;++updates;
  }
  if(updates==6)accumulator=0;
+ if(previousState==State::Playing && currentState()==State::GameOver)bluetooth.play(180,220);
+ else if(currentGame()==GameId::Racing ? racer.passed>previousPassed : currentScore()>previousScore)
+  bluetooth.play(880,90);
  saveRecords();
  if(uint32_t(now-lastFrame)>=cfg::FrameMs){lastFrame=now;drawFrame();++frames;}
  if(uint32_t(now-reportedAt)>=5000){
@@ -450,6 +526,9 @@ extern "C" game::State arcade_test_state(){return currentState();}
 extern "C" power::Phase arcade_test_power_phase(){return idle.phase();}
 extern "C" bool arcade_test_menu_open(){return controls.menuOpen();}
 extern "C" uint8_t arcade_test_menu_cursor(){return menuCursor;}
+extern "C" bool arcade_test_bluetooth_settings(){return bluetoothSettings;}
+extern "C" unsigned arcade_test_bluetooth_cursor(){return settingsCursor;}
+extern "C" uint8_t arcade_test_bluetooth_volume(){return bluetooth.volume();}
 extern "C" uint32_t arcade_test_score(){return currentScore();}
 extern "C" bool arcade_test_chord_active(){return controls.chordInProgress();}
 extern "C" bool arcade_test_portrait(){return screenPortrait;}

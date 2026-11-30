@@ -12,6 +12,9 @@ extern "C" uint8_t arcade_test_selection();
 extern "C" uint8_t arcade_test_menu_cursor();
 extern "C" bool arcade_test_menu_open();
 extern "C" bool arcade_test_chord_active();
+extern "C" bool arcade_test_bluetooth_settings();
+extern "C" unsigned arcade_test_bluetooth_cursor();
+extern "C" uint8_t arcade_test_bluetooth_volume();
 extern "C" uint32_t arcade_test_score();
 extern "C" bool arcade_test_portrait();
 extern "C" int arcade_test_tetris_piece_x();
@@ -83,8 +86,8 @@ int main(int argc,char** argv){
   assert(simulatedWakePin==0 && simulatedWakeLevel==0);
   std::cout<<"PASS active: running Tower Stack freezes at 30s and sleeps at 60s without inputs\n";
  }else if(scenario=="active_bird"){
-  for(int i=0;i<4;i++)pressTop(1150+200*i); // Foundry -> Bird Meadow
-  pressBottom(2000);
+  for(int i=0;i<5;i++)pressTop(1150+200*i); // Foundry -> Bluetooth -> Bird Meadow
+  pressBottom(2200);
   assert(arcade_test_selection()==0 && arcade_test_state()==game::State::Playing);
   tick(34000);
   assert(arcade_test_power_phase()==power::Phase::Screensaver);
@@ -92,8 +95,8 @@ int main(int argc,char** argv){
   assert(simulatedSleepCalls==1);
   std::cout<<"PASS active Bird: no flap for 30s -> Oscar; 60s -> sleep\n";
  }else if(scenario=="active_dino"){
-  for(int i=0;i<6;i++)pressTop(1150+200*i); // Foundry -> Dino Badlands
-  pressBottom(2450);
+  for(int i=0;i<7;i++)pressTop(1150+200*i); // Foundry -> Bluetooth -> Dino Badlands
+  pressBottom(2650);
   assert(arcade_test_selection()==2 && arcade_test_state()==game::State::Playing);
   tick(34000);
   assert(arcade_test_power_phase()==power::Phase::Screensaver);
@@ -204,18 +207,20 @@ int main(int argc,char** argv){
   assert(arcade_test_menu_cursor()==6);
   pressTop(1550); // Shooter -> Racing
   assert(arcade_test_menu_cursor()==7);
-  pressTop(1750); // Racing -> Bird Meadow (wrap)
+  pressTop(1750); // Racing -> Bluetooth settings
+  assert(arcade_test_menu_cursor()==8);
+  pressTop(1950); // -> Bird Meadow (wrap)
   assert(arcade_test_menu_cursor()==0);
-  pressTop(1950); // Nether
-  pressTop(2150); // Badlands
+  pressTop(2150); // Nether
+  pressTop(2350); // Badlands
   assert(arcade_test_menu_cursor()==2);
-  pressBottom(2350); // Dino start
+  pressBottom(2550); // Dino start
   assert(arcade_test_selection()==2&&!arcade_test_menu_open());
   assert(arcade_test_state()==game::State::Playing);
   // A genuine solo bottom press triggers an action after 60ms (airborne double jump).
-  tick(2500,HIGH,LOW);tick(2535,HIGH,LOW);
-  tick(2594,HIGH,LOW);assert(arcade_test_selection()==2);
-  tick(2595,HIGH,LOW);
+  tick(2750,HIGH,LOW);tick(2785,HIGH,LOW);
+  tick(2844,HIGH,LOW);assert(arcade_test_selection()==2);
+  tick(2845,HIGH,LOW);
   assert(arcade_test_state()==game::State::Playing);
   std::cout<<"PASS menu: wrap, multi-game navigation, selectable start and 60ms gameplay action window\n";
  }else if(scenario=="tetris"){
@@ -303,9 +308,25 @@ int main(int argc,char** argv){
   assert(arcade_test_menu_cursor()==5);
   pressTop(1400); // -> Shooter, page 2
   assert(arcade_test_menu_cursor()==6);
-  for(unsigned i=0;i<6;i++)pressTop(1600+i*200);
+  for(unsigned i=0;i<7;i++)pressTop(1600+i*200);
   assert(arcade_test_menu_cursor()==4);
-  std::cout<<"PASS renderer/menu: eight selections, five/three custom-font menu rows, wrapping to Foundry\n";
+  std::cout<<"PASS renderer/menu: nine selections, five/four rows, wrapping to Foundry\n";
+ }else if(scenario=="bluetooth"){
+  for(int i=0;i<4;++i)pressTop(1150+i*200);
+  assert(arcade_test_menu_cursor()==8);
+  pressBottom(2000);
+  assert(arcade_test_bluetooth_settings()&&!arcade_test_portrait());
+  assert(arcade_test_selection()==4&&arcade_test_bluetooth_cursor()==0);
+  const uint8_t volume=arcade_test_bluetooth_volume();
+  pressTop(2250); // volume when no devices are discovered
+  assert(arcade_test_bluetooth_cursor()==1);
+  pressBottom(2450);
+  assert(arcade_test_bluetooth_volume()==uint8_t((volume+10)%110));
+  pressTop(2650); // back
+  pressBottom(2850);
+  assert(!arcade_test_bluetooth_settings()&&arcade_test_menu_open());
+  assert(arcade_test_menu_cursor()==8&&arcade_test_selection()==4);
+  std::cout<<"PASS Bluetooth settings: navigation, volume and return without changing game\n";
  }else return 2;
  return 0;
 }

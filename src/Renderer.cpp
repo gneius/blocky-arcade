@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace game {
 namespace {
@@ -57,11 +58,50 @@ static constexpr uint8_t MenuAlphabet[26][7]={
  {17,17,10,4,4,4,4}, // Y
  {31,1,2,4,8,16,31} // Z
 };
+static constexpr uint8_t MenuDigits[10][7]={
+ {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14},
+ {14,17,1,2,4,8,31}, {30,1,1,14,1,1,30},
+ {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
+ {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
+ {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14}
+};
+
+const uint8_t* menuGlyph(unsigned char character){
+ static constexpr uint8_t question[7]={14,17,1,2,4,0,4};
+ static constexpr uint8_t dot[7]={0,0,0,0,0,0,4};
+ static constexpr uint8_t colon[7]={0,4,4,0,4,4,0};
+ static constexpr uint8_t percent[7]={17,2,4,4,8,17,0};
+ static constexpr uint8_t dash[7]={0,0,0,31,0,0,0};
+ static constexpr uint8_t underscore[7]={0,0,0,0,0,0,31};
+ static constexpr uint8_t slash[7]={1,2,2,4,8,8,16};
+ static constexpr uint8_t plus[7]={0,4,4,31,4,4,0};
+ static constexpr uint8_t apostrophe[7]={4,4,8,0,0,0,0};
+ static constexpr uint8_t leftParen[7]={2,4,8,8,8,4,2};
+ static constexpr uint8_t rightParen[7]={8,4,2,2,2,4,8};
+ if(character>='a'&&character<='z')character-=('a'-'A');
+ if(character>='A'&&character<='Z')return MenuAlphabet[character-'A'];
+ if(character>='0'&&character<='9')return MenuDigits[character-'0'];
+ switch(character){
+  case ' ':return nullptr;
+  case '.':return dot;
+  case ':':return colon;
+  case '%':return percent;
+  case '-':return dash;
+  case '_':return underscore;
+  case '/':return slash;
+  case '+':return plus;
+  case '\'':return apostrophe;
+  case '(':return leftParen;
+  case ')':return rightParen;
+  default:return question;
+ }
+}
+
 
 void menuPixelText(TFT_eSprite& sprite, const char* text,int x,int y,uint16_t ink){
  for(const char* it=text;*it&&x<218;++it,x+=11){
-  if(*it<'A'||*it>'Z')continue;
-  const uint8_t* glyph=MenuAlphabet[unsigned(*it-'A')];
+  const uint8_t* glyph=menuGlyph(static_cast<unsigned char>(*it));
+  if(!glyph)continue;
   for(int row=0;row<7;++row){
    for(int bit=0;bit<5;++bit){
     if(glyph[row]&(1u<<(4-bit)))sprite.fillRect(x+bit*2,y+row*2,2,2,ink);
@@ -783,14 +823,16 @@ void Renderer::racing(const RacingGame& r){
 void Renderer::selectionMenu(uint8_t cursor) {
  // Five compact 18px cards per page, with 14px custom pixel lettering.
  // HUD: 22px title, 5*18px rows starting at y=23, 20px footer (y=115).
- static const char* titles[8]={
+ static const char* titles[MenuLayout::EntryCount]={
    "BIRD MEADOW", "BIRD NETHER", "DINO BADLANDS", "DINO MOONBASE",
-   "TOWER FOUNDRY", "TETRIS", "SPACE SHOOTER", "TRAFFIC RACER"
+   "TOWER FOUNDRY", "TETRIS", "SPACE SHOOTER", "TRAFFIC RACER", "BLUETOOTH"
  };
- static const uint16_t accents[8]={
+ static const uint16_t accents[MenuLayout::EntryCount]={
    col(0x8DE873), col(0xFF8658), col(0xF9B56A),
-   col(0x95ECB6), col(0xF781E6), col(0x74B7FF), col(0x53E3DB), col(0xFFD45B)
+   col(0x95ECB6), col(0xF781E6), col(0x74B7FF), col(0x53E3DB), col(0xFFD45B),
+   col(0x77B7FF)
  };
+ if(cursor>=MenuLayout::EntryCount) cursor=0;
  const uint8_t page=MenuLayout::pageFor(cursor);
  const uint8_t start=MenuLayout::firstOnPage(cursor);
  const uint16_t bg=col(0x101A2C), dark=col(0x0C1323), ink=col(0xE6F0F8);
@@ -808,7 +850,7 @@ void Renderer::selectionMenu(uint8_t cursor) {
  g.fillRect(page*120,20,120,2,col(0x52DCCF));
  for(uint8_t offset=0;offset<MenuLayout::PerPage;++offset){
   const uint8_t i=uint8_t(start+offset);
-  if(i>=WorldCount)break;
+  if(i>=MenuLayout::EntryCount)break;
   const int y=23+offset*18;
   const bool chosen=(i==cursor);
   const uint16_t fill=chosen?col(0x293A55):(offset&1?col(0x18263C):col(0x1B2B43));
@@ -830,7 +872,16 @@ void Renderer::selectionMenu(uint8_t cursor) {
   g.setTextColor(digit,fill);
   char number[3];snprintf(number,sizeof(number),"%u",unsigned(i+1));
   g.drawString(number,10,y+5,1);
-  menuGameIcon(g,Worlds[i].game,25,y+1,accents[i]);
+  if(i<WorldCount) {
+   menuGameIcon(g,Worlds[i].game,25,y+1,accents[i]);
+  } else {
+   // Bluetooth rune, kept separate from the game-only Worlds array.
+   g.drawFastVLine(32,y+2,14,accents[i]);
+   g.drawLine(32,y+2,38,y+6,accents[i]);
+   g.drawLine(38,y+6,27,y+14,accents[i]);
+   g.drawLine(27,y+4,38,y+12,accents[i]);
+   g.drawLine(38,y+12,32,y+16,accents[i]);
+  }
   menuPixelText(g,titles[i],47,y+2,chosen?col(0xFFFFFF):ink);
  }
  // Compact control hints, two page lights, unambiguous current-page number.
@@ -845,6 +896,54 @@ void Renderer::selectionMenu(uint8_t cursor) {
  for(uint8_t p=0;p<MenuLayout::PageCount;++p)
   g.fillRect(172+p*12,124,7,5,p==page?col(0x5DE0D8):col(0x435A78));
  char pageText[8];snprintf(pageText,sizeof(pageText),"%u/%u",unsigned(page+1),unsigned(MenuLayout::PageCount));
+ g.setTextColor(col(0xB7CDE4),dark);g.drawRightString(pageText,234,122,1);
+}
+
+void Renderer::bluetoothSettings(unsigned cursor, bool scanning, bool connected, uint8_t volume,
+                                 const char* const* deviceNames, unsigned deviceCount) {
+ const uint16_t bg=col(0x101A2C), dark=col(0x0C1323), ink=col(0xE6F0F8);
+ const uint16_t accent=col(0x77B7FF);
+ const unsigned count=deviceCount+3;
+ if(cursor>=count) cursor=0;
+ const unsigned first=(cursor/5)*5;
+ g.fillSprite(bg);
+ g.fillRect(0,0,240,20,dark);
+ g.setTextColor(White,dark);g.drawString("BLUETOOTH",6,3,2);
+ g.setTextColor(scanning?Yellow:(connected?col(0x8DE873):col(0xB7CDE4)),dark);
+ g.drawRightString(scanning?(connected?"SCAN / CONNECTED":"SCANNING"):
+                   (connected?"CONNECTED":"DISCONNECTED"),234,6,1);
+ g.fillRect(0,20,240,2,accent);
+ for(unsigned row=0;row<5 && first+row<count;++row) {
+  const unsigned index=first+row;
+  const int y=23+int(row)*18;
+  const bool chosen=index==cursor;
+  const uint16_t fill=chosen?col(0x293A55):(row&1?col(0x18263C):col(0x1B2B43));
+  g.fillRect(4,y,232,18,fill);
+  if(chosen) {
+   g.drawRect(4,y,232,18,accent);
+   g.fillRect(4,y,4,18,accent);
+  }
+  char label[20];
+  if(index==0) {
+   snprintf(label,sizeof(label),"SCAN FOR DEVICES");
+  } else if(index<=deviceCount) {
+   const char* name=deviceNames?deviceNames[index-1]:nullptr;
+   if(!name||!*name)name="UNKNOWN";
+   snprintf(label,sizeof(label),"%.19s",name);
+   if(strlen(name)>19){label[16]='.';label[17]='.';label[18]='.';}
+  } else if(index==deviceCount+1) {
+   snprintf(label,sizeof(label),"VOLUME: %u%%",unsigned(volume));
+  } else {
+   snprintf(label,sizeof(label),"BACK");
+  }
+  menuPixelText(g,label,11,y+2,chosen?White:ink);
+ }
+ g.fillRect(0,115,240,20,dark);
+ g.fillRect(0,115,240,1,col(0x334660));
+ g.setTextColor(ink,dark);
+ g.drawString(cursor==deviceCount+1?"A: NEXT   B: +10%":"A: NEXT   B: SELECT",7,122,1);
+ char pageText[20];
+ snprintf(pageText,sizeof(pageText),"%u/%u",first/5+1,(count+4)/5);
  g.setTextColor(col(0xB7CDE4),dark);g.drawRightString(pageText,234,122,1);
 }
 

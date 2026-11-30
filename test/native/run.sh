@@ -20,16 +20,16 @@ g++ "${flags[@]}" -I"$root/test/native/stubs" \
  "$root/test/native/battery_tests.cpp" -o /tmp/blocky-arcade-battery-tests
 /tmp/blocky-arcade-battery-tests
 # Arduino/Preferences/TFT_eSPI API shims: syntax check only, not an actual ESP32 build.
-g++ "${flags[@]}" -I"$root/test/native/stubs" -fsyntax-only \
+g++ "${flags[@]}" -DARCADE_NATIVE_TEST -I"$root/test/native/stubs" -fsyntax-only \
  "$root/src/BirdGame.cpp" "$root/src/DinoGame.cpp" \
  "$root/src/StackGame.cpp" "$root/src/TetrisGame.cpp" "$root/src/ShooterGame.cpp" "$root/src/RacingGame.cpp" \
- "$root/src/Renderer.cpp" "$root/src/main.cpp" \
+ "$root/src/Renderer.cpp" "$root/src/main.cpp" "$root/src/BluetoothAudio.cpp" \
  "$root/src/BatteryGauge.cpp" "$root/src/BatteryMonitor.cpp"
 echo "PASS: all production source files parse against native hardware API shims"
 # Whole-firmware timer/power integration using stubbed TFT/Arduino/ESP-IDF.
 g++ "${flags[@]}" -DARCADE_NATIVE_TEST -I"$root/test/native/stubs" \
  "$root/src/BirdGame.cpp" "$root/src/DinoGame.cpp" "$root/src/StackGame.cpp" "$root/src/TetrisGame.cpp" "$root/src/ShooterGame.cpp" "$root/src/RacingGame.cpp" \
- "$root/src/Renderer.cpp" "$root/src/BatteryGauge.cpp" "$root/src/BatteryMonitor.cpp" \
+ "$root/src/Renderer.cpp" "$root/src/BatteryGauge.cpp" "$root/src/BatteryMonitor.cpp" "$root/src/BluetoothAudio.cpp" \
  "$root/src/main.cpp" "$root/test/native/firmware_integration_tests.cpp" \
  -o /tmp/blocky-arcade-v64-firmware-integration
 /tmp/blocky-arcade-v64-firmware-integration idle
@@ -48,3 +48,4 @@ g++ "${flags[@]}" -DARCADE_NATIVE_TEST -I"$root/test/native/stubs" \
 /tmp/blocky-arcade-v64-firmware-integration tetris
 /tmp/blocky-arcade-v64-firmware-integration shooter
 /tmp/blocky-arcade-v64-firmware-integration racing
+/tmp/blocky-arcade-v64-firmware-integration bluetooth
