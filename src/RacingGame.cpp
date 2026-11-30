@@ -24,12 +24,17 @@ float RacingGame::roadSpeed() const{
 }
 void RacingGame::spawn_(){
  for(auto& car:cars)if(!car.active){
-  uint8_t newLane=uint8_t(random_()%LaneCount);
-  // Never put two immediately adjacent cars in the same lane near the spawn.
-  for(const auto& other:cars)if(other.active&&other.lane==newLane&&other.y<47&&other.y>-30){
-   newLane=uint8_t((newLane+1)%LaneCount);break;
+  bool occupied[LaneCount]={};
+  for(const auto& other:cars)
+   if(other.active&&other.y<47&&other.y>-30)occupied[other.lane]=true;
+  const uint8_t firstLane=uint8_t(random_()%LaneCount);
+  for(uint8_t offset=0;offset<LaneCount;++offset){
+   const uint8_t newLane=uint8_t((firstLane+offset)%LaneCount);
+   if(!occupied[newLane]){
+    car={-CarHeight-1.0f,newLane,uint8_t(random_()%5),true};
+    return;
+   }
   }
-  car={-CarHeight-1.0f,newLane,uint8_t(random_()%5),true};
   return;
  }
 }
