@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace game {
 namespace {
@@ -57,11 +58,50 @@ static constexpr uint8_t MenuAlphabet[26][7]={
  {17,17,10,4,4,4,4}, // Y
  {31,1,2,4,8,16,31} // Z
 };
+static constexpr uint8_t MenuDigits[10][7]={
+ {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14},
+ {14,17,1,2,4,8,31}, {30,1,1,14,1,1,30},
+ {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
+ {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
+ {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14}
+};
+
+const uint8_t* menuGlyph(unsigned char character){
+ static constexpr uint8_t question[7]={14,17,1,2,4,0,4};
+ static constexpr uint8_t dot[7]={0,0,0,0,0,0,4};
+ static constexpr uint8_t colon[7]={0,4,4,0,4,4,0};
+ static constexpr uint8_t percent[7]={17,2,4,4,8,17,0};
+ static constexpr uint8_t dash[7]={0,0,0,31,0,0,0};
+ static constexpr uint8_t underscore[7]={0,0,0,0,0,0,31};
+ static constexpr uint8_t slash[7]={1,2,2,4,8,8,16};
+ static constexpr uint8_t plus[7]={0,4,4,31,4,4,0};
+ static constexpr uint8_t apostrophe[7]={4,4,8,0,0,0,0};
+ static constexpr uint8_t leftParen[7]={2,4,8,8,8,4,2};
+ static constexpr uint8_t rightParen[7]={8,4,2,2,2,4,8};
+ if(character>='a'&&character<='z')character-=('a'-'A');
+ if(character>='A'&&character<='Z')return MenuAlphabet[character-'A'];
+ if(character>='0'&&character<='9')return MenuDigits[character-'0'];
+ switch(character){
+  case ' ':return nullptr;
+  case '.':return dot;
+  case ':':return colon;
+  case '%':return percent;
+  case '-':return dash;
+  case '_':return underscore;
+  case '/':return slash;
+  case '+':return plus;
+  case '\'':return apostrophe;
+  case '(':return leftParen;
+  case ')':return rightParen;
+  default:return question;
+ }
+}
+
 
 void menuPixelText(TFT_eSprite& sprite, const char* text,int x,int y,uint16_t ink){
  for(const char* it=text;*it&&x<218;++it,x+=11){
-  if(*it<'A'||*it>'Z')continue;
-  const uint8_t* glyph=MenuAlphabet[unsigned(*it-'A')];
+  const uint8_t* glyph=menuGlyph(static_cast<unsigned char>(*it));
+  if(!glyph)continue;
   for(int row=0;row<7;++row){
    for(int bit=0;bit<5;++bit){
     if(glyph[row]&(1u<<(4-bit)))sprite.fillRect(x+bit*2,y+row*2,2,2,ink);
@@ -883,26 +923,25 @@ void Renderer::bluetoothSettings(unsigned cursor, bool scanning, bool connected,
    g.drawRect(4,y,232,18,accent);
    g.fillRect(4,y,4,18,accent);
   }
-  char label[32];
+  char label[20];
   if(index==0) {
    snprintf(label,sizeof(label),"SCAN FOR DEVICES");
   } else if(index<=deviceCount) {
    const char* name=deviceNames?deviceNames[index-1]:nullptr;
-   snprintf(label,sizeof(label),"%.27s",name && *name?name:"(unnamed)");
+   if(!name||!*name)name="UNKNOWN";
+   snprintf(label,sizeof(label),"%.19s",name);
+   if(strlen(name)>19){label[16]='.';label[17]='.';label[18]='.';}
   } else if(index==deviceCount+1) {
    snprintf(label,sizeof(label),"VOLUME: %u%%",unsigned(volume));
   } else {
    snprintf(label,sizeof(label),"BACK");
   }
-  g.setTextColor(chosen?White:ink,fill);
-  g.drawString(label,11,y+1,2);
-  if(index==deviceCount+1) {
-   g.setTextColor(accent,fill);g.drawRightString("B: +10%",229,y+5,1);
-  }
+  menuPixelText(g,label,11,y+2,chosen?White:ink);
  }
  g.fillRect(0,115,240,20,dark);
  g.fillRect(0,115,240,1,col(0x334660));
- g.setTextColor(ink,dark);g.drawString("A: NEXT   B: SELECT",7,122,1);
+ g.setTextColor(ink,dark);
+ g.drawString(cursor==deviceCount+1?"A: NEXT   B: +10%":"A: NEXT   B: SELECT",7,122,1);
  char pageText[20];
  snprintf(pageText,sizeof(pageText),"%u/%u",first/5+1,(count+4)/5);
  g.setTextColor(col(0xB7CDE4),dark);g.drawRightString(pageText,234,122,1);
