@@ -20,6 +20,7 @@ public:
   bool open() noexcept {
     if(state_) return true;
     state_=lua_newstate(BoundedAllocator::callback,&memory_);
+    if(state_) *static_cast<LuaVm**>(lua_getextraspace(state_))=this;
     return state_!=nullptr;
   }
   void close() noexcept {
@@ -44,18 +45,22 @@ public:
   int call(int arguments,int results,int instructionBudget) {
     if(!state_ || arguments<0 || results<0 || instructionBudget<=0 ||
        arguments>=lua_gettop(state_)) return LUA_ERRRUN;
+    instructionLimit_=false;
     lua_sethook(state_,stopRunaway,LUA_MASKCOUNT,instructionBudget);
     const int status=lua_pcall(state_,arguments,results,0);
     lua_sethook(state_,nullptr,0,0);
     return status;
   }
 
+  bool hitInstructionLimit() const noexcept { return instructionLimit_; }
   static constexpr size_t MaxSourceBytes=32*1024;
 private:
   static void stopRunaway(lua_State* state,lua_Debug*) {
+    (*static_cast<LuaVm**>(lua_getextraspace(state)))->instructionLimit_=true;
     luaL_error(state,"instruction quota exceeded");
   }
   BoundedAllocator memory_;
   lua_State* state_=nullptr;
+  bool instructionLimit_=false;
 };
 } // namespace arcade::runtime
