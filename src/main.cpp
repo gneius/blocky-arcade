@@ -48,28 +48,38 @@ RTC_DATA_ATTR static uint32_t lastWorldMagic = 0;
 RTC_DATA_ATTR static uint8_t lastWorldSelected = 0;
 static constexpr uint32_t kWorldMagic = 0x4F534352; // "OSCR"
 
+static GameId currentGame(){return Worlds[selection].game;}
 static const char* currentTitle(){
- if(selection<2)return bird.level().title;
- if(selection<4)return dino.level().title;
- if(selection==4)return tower.level().title;
- if(selection==5)return "CLASSIC TETRIS";
- if(selection==6)return "SPACE SHOOTER";
+ switch(currentGame()){
+  case GameId::Bird:return bird.level().title;
+  case GameId::Dino:return dino.level().title;
+  case GameId::Stack:return tower.level().title;
+  case GameId::Tetris:return "CLASSIC TETRIS";
+  case GameId::Shooter:return "SPACE SHOOTER";
+  case GameId::Racing:return "TRAFFIC RACER";
+ }
  return "TRAFFIC RACER";
 }
 static uint32_t currentScore(){
- if(selection<2)return bird.score;
- if(selection<4)return dino.score;
- if(selection==4)return tower.score;
- if(selection==5)return tetris.score;
- if(selection==6)return shooter.score;
+ switch(currentGame()){
+  case GameId::Bird:return bird.score;
+  case GameId::Dino:return dino.score;
+  case GameId::Stack:return tower.score;
+  case GameId::Tetris:return tetris.score;
+  case GameId::Shooter:return shooter.score;
+  case GameId::Racing:return racer.score;
+ }
  return racer.score;
 }
 [[maybe_unused]] static State currentState(){
- if(selection<2)return bird.state;
- if(selection<4)return dino.state;
- if(selection==4)return tower.state;
- if(selection==5)return tetris.state;
- if(selection==6)return shooter.state;
+ switch(currentGame()){
+  case GameId::Bird:return bird.state;
+  case GameId::Dino:return dino.state;
+  case GameId::Stack:return tower.state;
+  case GameId::Tetris:return tetris.state;
+  case GameId::Shooter:return shooter.state;
+  case GameId::Racing:return racer.state;
+ }
  return racer.state;
 }
 static void fail(const char* text){
@@ -93,25 +103,31 @@ static void readySelection(){
  }
 }
 static void primary(){
- if(selection<2){
-  if(bird.state==State::Ready||bird.state==State::GameOver)bird.start();
-  else if(bird.state==State::Playing)bird.flap();
- }else if(selection<4){
-  if(dino.state==State::Ready||dino.state==State::GameOver)dino.start();
-  else if(dino.state==State::Playing)dino.jump();
- }else if(selection==4){
-  if(tower.state==State::Ready||tower.state==State::GameOver)tower.start();
-  else if(tower.state==State::Playing)tower.drop();
- }else if(selection==5){
-  if(tetris.state==State::Ready||tetris.state==State::GameOver)tetris.start();
- }else if(selection==6){
-  if(shooter.state==State::Ready||shooter.state==State::GameOver)shooter.start();
- }else{
-  if(racer.state==State::Ready||racer.state==State::GameOver)racer.start();
+ switch(currentGame()){
+  case GameId::Bird:
+   if(bird.state==State::Ready||bird.state==State::GameOver)bird.start();
+   else if(bird.state==State::Playing)bird.flap();
+   break;
+  case GameId::Dino:
+   if(dino.state==State::Ready||dino.state==State::GameOver)dino.start();
+   else if(dino.state==State::Playing)dino.jump();
+   break;
+  case GameId::Stack:
+   if(tower.state==State::Ready||tower.state==State::GameOver)tower.start();
+   else if(tower.state==State::Playing)tower.drop();
+   break;
+  case GameId::Tetris:
+   if(tetris.state==State::Ready||tetris.state==State::GameOver)tetris.start();
+   break;
+  case GameId::Shooter:
+   if(shooter.state==State::Ready||shooter.state==State::GameOver)shooter.start();
+   break;
+  case GameId::Racing:
+   if(racer.state==State::Ready||racer.state==State::GameOver)racer.start();
+   break;
  }
 }
 static void tetrisMove(control::Event e){
- if(selection!=5)return;
  if(tetris.state!=State::Playing){
   if(e==control::Event::Left||e==control::Event::Right)tetris.start();
   return;
@@ -125,7 +141,6 @@ static void tetrisMove(control::Event e){
  }
 }
 static void shooterMove(control::Event e){
- if(selection!=6)return;
  if(shooter.state!=State::Playing){
   if(e==control::Event::Left||e==control::Event::Right)shooter.start();
   return;
@@ -134,7 +149,6 @@ static void shooterMove(control::Event e){
  if(e==control::Event::Right)shooter.move(1);
 }
 static void racingMove(control::Event e){
- if(selection!=7)return;
  if(racer.state!=State::Playing){
   if(e==control::Event::Left||e==control::Event::Right)racer.start();
   return;
@@ -143,12 +157,14 @@ static void racingMove(control::Event e){
  if(e==control::Event::Right)racer.steer(1);
 }
 static void step(float dt){
- if(selection<2)bird.update(dt);
- else if(selection<4)dino.update(dt);
- else if(selection==4)tower.update(dt);
- else if(selection==5)tetris.update(dt);
- else if(selection==6)shooter.update(dt);
- else racer.update(dt);
+ switch(currentGame()){
+  case GameId::Bird:bird.update(dt);break;
+  case GameId::Dino:dino.update(dt);break;
+  case GameId::Stack:tower.update(dt);break;
+  case GameId::Tetris:tetris.update(dt);break;
+  case GameId::Shooter:shooter.update(dt);break;
+  case GameId::Racing:racer.update(dt);break;
+ }
 }
 // Reuse one framebuffer. Tetris, Shooter and Racing use portrait 135x240;
 // the other games and selection menu remain landscape 240x135.
@@ -168,15 +184,18 @@ static void setOrientation(bool portrait){
  screenPortrait=portrait;
 }
 static void drawFrame(){
- setOrientation(!controls.menuOpen()&&(selection==5||selection==6||selection==7));
+ const GameId game=currentGame();
+ setOrientation(!controls.menuOpen()&&(game==GameId::Tetris||game==GameId::Shooter||game==GameId::Racing));
  renderer.setBattery(batteryMonitor.status());
  if(controls.menuOpen()){renderer.selectionMenu(menuCursor);framebuffer.pushSprite(0,0);return;}
- if(selection<2)renderer.bird(bird);
- else if(selection<4)renderer.dino(dino);
- else if(selection==4)renderer.stack(tower);
- else if(selection==5)renderer.tetris(tetris);
- else if(selection==6)renderer.shooter(shooter);
- else renderer.racing(racer);
+ switch(game){
+  case GameId::Bird:renderer.bird(bird);break;
+  case GameId::Dino:renderer.dino(dino);break;
+  case GameId::Stack:renderer.stack(tower);break;
+  case GameId::Tetris:renderer.tetris(tetris);break;
+  case GameId::Shooter:renderer.shooter(shooter);break;
+  case GameId::Racing:renderer.racing(racer);break;
+ }
  framebuffer.pushSprite(0,0);
 }
 static void saveRecords(){
@@ -330,7 +349,8 @@ void loop(){
   controls.consumeUntilReleased();
   drawFrame();
  }else{
-  const control::Event event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,selection==5,selection==6,selection==7);
+  const GameId game=currentGame();
+  const control::Event event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,game==GameId::Tetris,game==GameId::Shooter,game==GameId::Racing);
   switch(event){
    case control::Event::OpenMenu:
     menuCursor=selection; // highlight currently active game, not a separate hidden world
@@ -358,9 +378,9 @@ void loop(){
    case control::Event::Rotate:
    case control::Event::SoftDrop:
     if(int32_t(now-guardUntil)>=0){
-     if(selection==5)tetrisMove(event);
-     else if(selection==6)shooterMove(event);
-     else if(selection==7)racingMove(event);
+     if(game==GameId::Tetris)tetrisMove(event);
+     else if(game==GameId::Shooter)shooterMove(event);
+     else if(game==GameId::Racing)racingMove(event);
     }
     break;
    case control::Event::None:break;
