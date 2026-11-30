@@ -68,6 +68,13 @@ int LuaGameRuntime::float32(lua_State* L) {
   if(!std::isfinite(value)) return luaL_error(L,"non-finite number");
   lua_pushnumber(L,value); return 1;
 }
+int LuaGameRuntime::battery(lua_State* L) {
+  auto* self=static_cast<LuaGameRuntime*>(lua_touserdata(L,lua_upvalueindex(1)));
+  if(!self->graphics_) return luaL_error(L,"battery query outside render");
+  bool available=false; uint8_t percent=0;
+  self->graphics_->battery(available,percent);
+  lua_pushboolean(L,available); lua_pushinteger(L,percent>100?100:percent); return 2;
+}
 int LuaGameRuntime::sandbox(lua_State* L) {
   auto* self=static_cast<LuaGameRuntime*>(lua_touserdata(L,1));
   // Copy only allowed base functions into a new global environment.
@@ -109,6 +116,7 @@ int LuaGameRuntime::sandbox(lua_State* L) {
     lua_pushcclosure(L,draw,2); lua_setfield(L,-2,names[i]);
   }
   lua_pushcfunction(L,float32); lua_setfield(L,-2,"f32");
+  lua_pushlightuserdata(L,self); lua_pushcclosure(L,battery,1); lua_setfield(L,-2,"battery");
   lua_setglobal(L,"arcade");
   return 0;
 }

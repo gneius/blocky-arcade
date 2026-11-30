@@ -12,3 +12,7 @@ for test in lua_vm_spike lua_game_runtime_tests; do
     "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/$test.cpp" "$tmp"/*.o -lm -o "$tmp/$test"
   "$tmp/$test"
 done
+
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/StackGame.cpp" "$root/test/native/stack_lua_parity_tests.cpp" "$tmp"/*.o -lm -o "$tmp/stack_parity"
+"$tmp/stack_parity" "$root/games/tower_stack/main.lua"

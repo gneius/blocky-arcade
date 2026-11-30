@@ -35,6 +35,7 @@ private:
   static int dispatch(lua_State* L);
   static int draw(lua_State* L);
   static int float32(lua_State* L);
+  static int battery(lua_State* L);
   static int safeToString(lua_State* L);
   LuaVm vm_;
   int module_=LUA_NOREF;

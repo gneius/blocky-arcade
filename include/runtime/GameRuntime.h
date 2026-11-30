@@ -60,6 +60,8 @@ using Color = uint16_t;
 class IGraphics {
 public:
   virtual ~IGraphics() = default;
+  // Battery is read-only render context, not a hardware capability.
+  virtual void battery(bool& available,uint8_t& percent) const { available=false; percent=0; }
   virtual Result clear(Color)=0;
   virtual Result fillRect(Rect,Color)=0;
   virtual Result drawRect(Rect,Color)=0;
