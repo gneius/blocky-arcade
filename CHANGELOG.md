@@ -2,6 +2,8 @@
 
 ## Upcoming — Portrait Space Shooter and bouncing Oscar (PR)
 
+- Removed the GitHub Actions workflow; native regression tests remain available locally.
+- Simplified game dispatch and button-control flow without changing the game controls.
 - Avoid spawning racing traffic in an already occupied lane near the spawn; skip the spawn if all lanes are occupied.
 - Converted Space Shooter from landscape 240×135 to portrait 135×240, with a narrower alien formation, adjusted descent and projectile bounds, and a portrait-specific HUD.
 - Replaced the near-static Oscar display with two-axis bouncing motion. The larger-font word stays completely on screen, in portrait and landscape.

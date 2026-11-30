@@ -46,41 +46,15 @@ public:
       return Event::None;
     }
 
-    if (menu_) {
-      if (upperPress && !lowerDown) return Event::Next;
-      if (lowerPress && !upperDown) {
-        menu_ = false;
-        consumeUntilReleased();
-        return Event::Select;
-      }
-      return Event::None;
-    }
+    if (menu_) return updateMenu(upperPress, lowerPress, upperDown, lowerDown);
 
     // Detect the chord even if the two presses are not perfectly simultaneous.
-    if (upperDown && lowerDown) {
-      pending_ = false; // cancel an undelivered action
-      if (!chord_) {
-        chord_ = true;
-        chordSince_ = now;
-      }
-      if (uint32_t(now - chordSince_) >= kChordHoldMs) {
-        menu_ = true;
-        consumeUntilReleased();
-        return Event::OpenMenu;
-      }
-      return Event::None;
-    }
+    if ((upperDown && lowerDown) || chord_) return updateChord(now, upperDown && lowerDown, tetris);
 
-    if (chord_) {
-      // Short chord rotates a Tetris piece on release. For every other game
-      // it is consumed, preserving the original single-button controls.
-      consumeUntilReleased();
-      return tetris ? Event::Rotate : Event::None;
-    }
-
+    const bool directional = tetris || shooter || racing;
     // Upper is a strict no-op in Bird/Dino/Stack, but LEFT in the other games.
-    if (upperDown && !tetris && !shooter && !racing) pending_ = false;
-    if ((tetris || shooter || racing) && upperPress && !lowerDown) {
+    if (upperDown && !directional) pending_ = false;
+    if (directional && upperPress && !lowerDown) {
       pending_ = true;
       pendingUpper_ = true;
       actionSince_ = now;
@@ -99,8 +73,7 @@ public:
     if (pending_ && uint32_t(now - actionSince_) >= kActionDelayMs) {
       pending_ = false;
       lastMove_ = now;
-      return (tetris || shooter || racing) ? (pendingUpper_ ? Event::Left : Event::Right)
-                    : Event::Action;
+      return directional ? (pendingUpper_ ? Event::Left : Event::Right) : Event::Action;
     }
     // Space shooter: hold either direction to move repeatedly; weapon fires itself.
     // The pending 60ms chord window ensures an intended menu hold cannot steer.
@@ -120,6 +93,36 @@ public:
     return Event::None;
   }
 private:
+  Event updateMenu(bool upperPress, bool lowerPress, bool upperDown, bool lowerDown) {
+    if (upperPress && !lowerDown) return Event::Next;
+    if (lowerPress && !upperDown) {
+      menu_ = false;
+      consumeUntilReleased();
+      return Event::Select;
+    }
+    return Event::None;
+  }
+
+  Event updateChord(uint32_t now, bool bothDown, bool tetris) {
+    if (!bothDown) {
+      // A short chord rotates in Tetris and is consumed in every other game.
+      consumeUntilReleased();
+      return tetris ? Event::Rotate : Event::None;
+    }
+
+    pending_ = false; // cancel an undelivered action
+    if (!chord_) {
+      chord_ = true;
+      chordSince_ = now;
+    }
+    if (uint32_t(now - chordSince_) >= kChordHoldMs) {
+      menu_ = true;
+      consumeUntilReleased();
+      return Event::OpenMenu;
+    }
+    return Event::None;
+  }
+
   bool menu_ = false;
   bool waitRelease_ = false;
   bool chord_ = false;
