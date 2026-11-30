@@ -16,3 +16,7 @@ done
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
   "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/StackGame.cpp" "$root/test/native/stack_lua_parity_tests.cpp" "$tmp"/*.o -lm -o "$tmp/stack_parity"
 "$tmp/stack_parity" "$root/games/tower_stack/main.lua"
+
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/RacingGame.cpp" "$root/test/native/lua_racing_parity.cpp" "$tmp"/*.o -lm -o "$tmp/racing_parity"
+"$tmp/racing_parity" "$root/games/traffic-racer/main.lua"
