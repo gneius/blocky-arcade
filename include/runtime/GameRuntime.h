@@ -90,13 +90,20 @@ public:
 };
 
 constexpr bool validHeldMask(uint8_t mask) { return (mask & ~(UpperHeld|LowerHeld)) == 0; }
-constexpr bool validWorldId(const char* id) {
-  if (!id) return false;
-  for (size_t i=0;i<=MaxWorldId;++i) {
+// Validate untrusted identifiers as length-delimited data; never scan past the input.
+constexpr bool validWorldId(const char* id, size_t length) {
+  if (!id || length==0 || length>MaxWorldId) return false;
+  for (size_t i=0;i<length;++i) {
     const char c=id[i];
-    if (!c) return i!=0;
     if (!((c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='-'||c=='_')) return false;
   }
+  return true;
+}
+// For fixed buffers that must contain a NUL terminator.
+template<size_t N>
+constexpr bool validWorldId(const char (&id)[N]) {
+  for (size_t i=0;i<N && i<=MaxWorldId;++i)
+    if (id[i]==0) return validWorldId(id,i);
   return false;
 }
 constexpr bool validSession(const Session& session) { return session.size<=MaxSessionBytes; }
