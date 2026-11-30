@@ -11,14 +11,16 @@
 class TFT_eSPI{
 public:
  void init(){}
- void setRotation(uint8_t){}
+ void setRotation(uint8_t r){rotation_=r;}
  void invertDisplay(bool){}
  void fillScreen(uint16_t){}
  void writecommand(uint8_t){}
- int width()const{return 240;}
- int height()const{return 135;}
+ int width()const{return (rotation_&1)?240:135;}
+ int height()const{return (rotation_&1)?135:240;}
  void setTextColor(uint16_t,uint16_t){}
  void drawCentreString(const char*,int,int,int){}
+private:
+ uint8_t rotation_=3;
 };
 class TFT_eSprite{
 public:
@@ -27,6 +29,7 @@ public:
  void setColorDepth(int){}
  void* createSprite(int w,int h){w_=w;h_=h;pixels_.assign(w*h,0);return pixels_.data();}
  void pushSprite(int,int){}
+ void deleteSprite(){pixels_.clear();pixels_.shrink_to_fit();w_=h_=0;labels_.clear();}
  void fillSprite(uint16_t c){std::fill(pixels_.begin(),pixels_.end(),c);labels_.clear();}
  void fillRect(int x,int y,int w,int h,uint16_t c){
    if(w<=0||h<=0)return;

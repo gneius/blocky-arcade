@@ -1,3 +1,5 @@
+// Offline visual regression fixtures call the actual ESP32 renderer with a
+// pixel framebuffer stub. These are NOT photographs from physical hardware.
 #include "Renderer.h"
 #include "BatteryGauge.h"
 #include <iostream>
@@ -5,11 +7,12 @@
 using namespace game;
 int main(int argc,char* argv[]){
  if(argc!=2)return 1;
- TFT_eSPI lcd;TFT_eSprite frame(&lcd);
+ TFT_eSPI lcd;
+ TFT_eSprite frame(&lcd);
  frame.createSprite(240,135);
  Renderer draw(frame);
  battery::Gauge gauge;
- gauge.accept(3790); // demonstrate measured-looking 56% state on every HUD
+ gauge.accept(3790);
  draw.setBattery(gauge.status());
  const std::string out=argv[1];
  for(int i=0;i<2;i++){
@@ -38,15 +41,44 @@ int main(int argc,char* argv[]){
   }
   draw.dino(d);frame.save(out+"/world_"+std::to_string(i+3));
  }
- for(int i=0;i<2;i++){
-  StackGame s;s.biome=i;s.start();s.best[i]=i*8+12;
+ {
+  StackGame s;s.biome=0;s.start();s.best[0]=12;
   for(int n=0;n<5;n++){s.moving.x=79;s.drop();}
   s.moving.x=119;s.elapsed=1.8f;
-  draw.stack(s);frame.save(out+"/world_"+std::to_string(i+5));
-  if(i==0){s.ready();draw.stack(s);frame.save(out+"/stack_ready");}
+  draw.stack(s);frame.save(out+"/world_5");
+  s.ready();draw.stack(s);frame.save(out+"/stack_ready");
  }
- draw.selectionMenu(4);frame.save(out+"/game_menu_foundry");
- draw.selectionMenu(5);frame.save(out+"/game_menu_solar");
- draw.screensaver(3500);frame.save(out+"/oscar_screensaver");
- std::cout<<"Rendered six gameplay worlds, two menu states, ready screens and Oscar from the production renderer\n";
+ {
+  // Tetris and Racing are displayed portrait, with both physical buttons
+  // below the LCD when the user turns the board.
+  frame.deleteSprite();frame.createSprite(135,240);
+  TetrisGame t;t.seed(123);t.start();t.best=1300;t.score=420;t.lines=4;
+  for(int x=0;x<10;x++){if(x%3!=1)t.cells[19][x]=uint8_t(x%7+1);}
+  for(int x=1;x<9;x+=3)t.cells[18][x]=uint8_t(x%7+1);
+  draw.tetris(t);frame.save(out+"/world_6");
+  t.ready();draw.tetris(t);frame.save(out+"/tetris_ready");
+  RacingGame r;r.seed(123);r.start();r.best=930;r.score=310;r.travel=155;
+  r.cars[0]={56.0f,0,1,true};
+  r.cars[1]={115.0f,2,4,true};
+  r.cars[2]={-8.0f,1,0,true};
+  draw.racing(r);frame.save(out+"/world_8");
+  r.ready();draw.racing(r);frame.save(out+"/racing_ready");
+  draw.screensaver(3500,true);frame.save(out+"/oscar_portrait");
+ }
+ frame.deleteSprite();frame.createSprite(240,135);
+ {
+  ShooterGame s;s.seed(1337);s.start();s.best=650;s.score=220;s.wave=3;s.elapsed=2.0f;
+  for(int row=0;row<ShooterGame::EnemyRows;row++)for(int col=0;col<ShooterGame::EnemyCols;col++)
+   if((row+col)%4==0)s.enemies[row][col]=false;
+  s.playerShots[0]={120.0f,70.0f,true};
+  s.enemyShots[0]={149.0f,94.0f,true};
+  draw.shooter(s);frame.save(out+"/world_7");
+  s.ready();draw.shooter(s);frame.save(out+"/shooter_ready");
+ }
+ draw.selectionMenu(0);frame.save(out+"/menu_page_1_bird");
+ draw.selectionMenu(4);frame.save(out+"/menu_page_1_foundry");
+ draw.selectionMenu(5);frame.save(out+"/menu_page_2_tetris");
+ 
+ draw.screensaver(3500);frame.save(out+"/oscar_landscape");
+ std::cout<<"Rendered 8 ESP32 worlds (6 landscape/2 portrait), 2 menu pages (5+3 rows), 2 Oscar orientations\n";
 }

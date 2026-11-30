@@ -1,115 +1,117 @@
-# Blocky Arcade v6.4 — Two-Button Game Menu
+# Blocky Arcade v6.10 — Five-Row Arcade Menu
 
-**Complete PlatformIO source project for the original 1.14-inch ESP32 T-Display.** Three games, six environments, on-device game-selection menu, estimated battery percentage, and the Oscar screensaver/deep-sleep feature. The game works offline with no additional buttons or wiring on compatible boards.
+A self-contained **PlatformIO C++ firmware source project** for the **original ESP32 T-Display**, including the TENSTAR/LILYGO-style ESP32-D0WD / CH9102 board with a 1.14-inch ST7789 screen and two physical buttons. Six distinct games, eight selectable options, redesigned five-item-per-page game menu, estimated battery gauge, and screen-independent inactivity power management.
 
-**Hardware:** TENSTAR / original LILYGO-style ESP32-D0WD, 16 MB flash, CH9102 USB-C, 240 × 135 ST7789 display, two onboard active-low buttons. **Not for T-Display S3.** Keep the USB/buttons **left** of the landscape display. LCD rotation is **3** (the previously requested 180-degree correction).
+**Target:** 240 × 135 LCD in landscape, 135 × 240 in portrait. This configuration is for the **original ESP32** model, **not T-Display S3**. Landscape uses the user-corrected `setRotation(3)` with USB/buttons to the **left** of the screen. Tetris and Racing use portrait rotation `0`, intended for the buttons to sit **below** the screen when the board is turned. Check the physical orientation on your clone.
 
-![Game menu showing Foundry selected](docs/game_menu_foundry.png)
+![Eight game previews produced by the C++ renderer](docs/eight-options-preview.png)
 
-## Button scheme
+## Game selection and controls
 
-| Context | Top button, GPIO0 | Bottom button, GPIO35 |
-|---|---|---|
-| **Inside a game** | **No action** | Flap, jump/double jump, or drop; start/retry on READY/GAME OVER |
-| **Hold BOTH simultaneously for 1 second** | Together: open the game-selection menu | Together: open the game-selection menu |
-| **Selection menu** | Cycle through six options (wrap after #6) | Select highlighted option **and start** a fresh run |
-| **Oscar screensaver** | Dismiss only, no game action | Dismiss only, no game action |
-| **Deep sleep** | Wake the ESP32 (EXT0, GPIO0 low) | No action |
+On a cold power-on/reset, the **SELECT** menu appears with **Tower Stack — Foundry (option 5)** highlighted. The menu shows **up to five pixel-lettered entries per page** (5 on page 1, 3 on page 2), with its own battery gauge. Each row uses 14-pixel-tall custom lettering, a game-type pixel icon, and a colored selection highlight. Foundry (option 5) is highlighted on **page 1** at cold boot.
 
-**Startup:** On a normal/cold boot, the **game-selection menu opens with Tower Stack — Foundry (#5) highlighted**. Press the bottom button to start it, or use the top button to cycle, then bottom to select. After a deep-sleep wake, the firmware restores the last active environment to its READY screen (not directly into gameplay).
+- **Open game menu at any time:** hold **both** buttons simultaneously for **1 full second**. Release them before navigating. Gameplay pauses while the chord is detected and the menu is open.
+- **In the menu:** press **top** to cycle through all eight options; press **bottom** to select the highlighted game and immediately start a fresh run. The next press is ignored until the buttons are released.
+- **Bird / Dino / Tower:** bottom button is the existing gameplay action (flap, jump / double jump, drop). Top alone remains a no-op.
+- **Tetris (portrait):** top = move left, bottom = move right. Short simultaneous press/release of both = rotate; **hold bottom** to soft-drop faster. Gravity is automatic. Long both-button hold still opens the menu.
+- **Space Shooter (landscape):** top = move left, bottom = move right. Hold a button to continue moving. The ship **fires automatically**; no forward/backward movement or firing button.
+- **Traffic Racer (portrait):** top = steer one lane left, bottom = steer one lane right. Holding repeats steering slowly. **Driving is automatic**. Dodge traffic; no accelerator or forward/backward control.
 
-**To switch games while playing:** Press and hold **both** buttons for one full second. The current game freezes while the simultaneous press is being detected. Release both buttons, then press **top** to navigate and **bottom** to start the highlighted selection. The pending lower-button game action is canceled when the chord is detected; releasing the combination early does not perform a delayed flap/jump/drop. For reliable menu activation, press the two buttons together (or the top button first).
+In the menu, top advances one option, automatically crossing between pages; bottom starts the highlighted game. The current game remains paused until selection. The footer shows the button mapping and a 1/2 or 2/2 page indicator.
 
-**Responsiveness trade-off:** To distinguish a normal bottom press from a nearly simultaneous two-button press, the bottom gameplay action is dispatched **60 milliseconds after its debounced press**, provided the upper button was not also pressed. That short extra delay is intentional; no jump height or game physics parameters have been changed.
+A 60 ms action dispatch window helps distinguish a single press from a both-button chord. Short two-button chords do not trigger unwanted actions outside Tetris. After deep-sleep wake, the board returns to the previously selected game's **READY** screen (not the interrupted live run).
 
-## Six selectable worlds
+| No. | Game | Environment | Orientation | High-score key |
+|---:|---|---|---|---|
+| 1 | Blocky Bird | Overworld Meadow | Landscape | `b0` |
+| 2 | Blocky Bird | Nether Caverns | Landscape | `b1` |
+| 3 | Dino Dash | Fossil Badlands | Landscape | `d0` |
+| 4 | Dino Dash | Moonbase Siege | Landscape | `d2` (legacy-compatible) |
+| **5** | **Tower Stack** | **Clockwork Foundry** | **Landscape** | **`t0`** |
+| 6 | Tetris | Classic Blocks | Portrait | `tet` |
+| 7 | Space Shooter | Galactic Defense | Landscape | `sh0` |
+| 8 | Traffic Racer | Highway Sprint | Portrait | `rc0` |
 
-| Option | Game | Environment | Bottom-button action |
-|---:|---|---|---|
-| 1 | Blocky Bird | Overworld Meadow | Flap |
-| 2 | Blocky Bird | Nether Caverns | Flap |
-| 3 | Dino Dash | Fossil Badlands | Jump / second jump in air |
-| 4 | Dino Dash | Moonbase Siege | Jump / second jump in air |
-| **5** | **Tower Stack** | **Clockwork Foundry** | **Drop moving block** |
-| 6 | Tower Stack | Solar Temple | Drop moving block |
+Tower Stack's earlier Solar Temple theme has been **removed**, and Zigzag remains removed. The original Bird and Dino physics have not been changed by this release. Each selectable world has its own record; old scores for removed themes are left untouched in NVS, not displayed.
 
-![All six themed game worlds](docs/six-worlds-preview.png)
+![Page 1: Bird/Dino and Tower Foundry](docs/menu_page_1_foundry.png)
+![Page 2: Tetris, Space Shooter and Traffic Racer](docs/menu_page_2_tetris.png)
 
-**Preserved mechanics:** Blocky Bird starts with wide gaps, reduces them to a biome-specific safe minimum, then gradually speeds up. Dino Dash supports a single-tap jump and one easy airborne double jump, without press-and-hold height boost; landings on obstacle tops are safe, while side collisions remain fatal. Meteor/alien attacks are slow, warned in advance, and travel on diagonal arcs. Tower Stack trims misaligned blocks, rewards near-perfect drops and has independent persistent high scores for both themes. All six worlds store separate best scores in NVS.
+## Oscar screensaver and deep sleep — universal inactivity
 
-## Build and upload
+**Idle means no physical button activity, regardless of the current game or screen.** Automatic shooting, falling blocks, traffic movement, background animations, elapsed gameplay, menu rendering and scores **never** reset the inactivity timer. Pressing *either* button (including top when it is a no-op in Bird/Dino/Tower) resets the timer. **Continuing to hold a button counts as activity**, preventing sleep during deliberate held steering or a menu chord.
 
-1. Install **VS Code** with the **PlatformIO IDE** extension.
-2. Open the extracted **`BlockyArcade-ESP32-v6.4-Game-Menu`** project folder (the folder containing `platformio.ini`).
-3. Connect a data-capable USB-C cable to the ESP32 T-Display.
-4. Select the `lilygo-t-display` environment and use PlatformIO **Build** and **Upload**, or run:
+| Time since the last button activity | Action |
+|---|---|
+| **0–30 seconds** | Normal display and gameplay |
+| **30 seconds** | Show the larger-font **Oscar** screensaver, **even in the middle of an actively running game**. Pause game simulation underneath it. |
+| **30–60 seconds** | First press of **either** button dismisses Oscar, **without performing a game action**, restores the paused game/menu and restarts the full inactivity countdown. |
+| **60 seconds total** | Shut down the ST7789 display/backlight and battery sense divider, then enter **ESP32 deep sleep**. |
+| **Wake from deep sleep** | Press **top (GPIO0)**. MCU reboots, restores last selected option, and opens its READY state. The interrupted run is **not** restored. |
 
-```bash
+These thresholds are measured from the **same last button activity**, not 60 seconds after the screensaver starts. The 30-second/60-second behavior also applies to READY, GAME OVER, the selection menu, and **all six actively playing games**. The screensaver is available in both screen orientations.
+
+![Oscar landscape screensaver](docs/oscar_landscape.png)
+![Oscar portrait screensaver](docs/oscar_portrait.png)
+
+**Hardware caveat:** GPIO0 is the ESP32's BOOT strapping pin *and* an RTC-capable deep-sleep wake input. The firmware requests active-low `EXT0` wake on GPIO0. Some clones may boot into flash/download mode if that pin remains low during wake/restart. Test on the actual device; if unreliable, temporarily set `cfg::DeepSleepEnabled=false` in `include/Config.h`. The screensaver remains active even with deep sleep disabled. A normal bottom-button press **does not** wake the ESP32 from deep sleep.
+
+## Battery gauge
+
+The percentage is an **approximation from battery voltage**, not a coulomb counter or precise remaining-capacity reading. The original T-Display battery divider is enabled with **GPIO14** and sampled through **GPIO34**, refreshed about every 10 seconds. A different TENSTAR clone may need changes to calibration or `cfg::BatterySenseEnabled` in `include/Config.h`. Missing/invalid measurements show `--` rather than an invented percentage.
+
+## Build and flash
+
+1. Install **VS Code** and the **PlatformIO IDE** extension.
+2. Extract this ZIP and open the included `BlockyArcade-ESP32-v6.10-Five-Row-Menu` folder (the folder containing `platformio.ini`).
+3. Connect the original ESP32 T-Display with a data-capable USB-C cable; select the `lilygo-t-display` PlatformIO environment.
+4. Run **Build**, then **Upload**, or use a terminal:
+
+```sh
 pio run -e lilygo-t-display
 pio run -e lilygo-t-display -t upload
 pio device monitor -b 115200
 ```
 
-The first PlatformIO build downloads Arduino-ESP32 and TFT_eSPI. This project supplies the display pins and setup through `platformio.ini` so no global TFT library edits are needed. The upstream `TOUCH_CS` warning and unused-local warning are suppressed in build flags.
+Optional serial diagnostics:
 
-### Diagnostic mode and board setup
-
-```bash
+```sh
 pio run -e diagnostic -t upload
 pio device monitor -b 115200
 ```
 
-Use Serial Monitor to check that the physical upper and lower buttons correspond to GPIO0 and GPIO35. If the physical buttons are reversed on your clone, adjust `cfg::PinUpper` and `cfg::PinLower` in `include/Config.h`; GPIO35 has **no internal pull-up**, so it must have a board-level pull-up. Also verify that USB/buttons are on the left with the display upright; `cfg::Rotation=3` is the user-selected correction.
+The project's `platformio.ini` specifies Arduino-ESP32, TFT_eSPI and the ST7789 pins. PlatformIO will fetch their dependencies on your build machine. The included custom partition table is for a **16 MB** module; change flash size and partitions if your clone has less flash.
 
-| Connection | GPIO |
+| Hardware connection | GPIO |
 |---|---:|
 | ST7789 MOSI / CLK / CS | 19 / 18 / 5 |
-| ST7789 DC / RST / backlight | 16 / 23 / 4 |
-| Top / menu-next / deep-sleep wake | 0 |
-| Bottom / gameplay action / menu-select | 35 |
-| Battery voltage / divider enable | 34 / 14 |
+| ST7789 DC / Reset / Backlight | 16 / 23 / 4 |
+| Top A / wake | 0 |
+| Bottom B | 35 |
+| Battery ADC / enable | 34 / 14 |
 
-`platformio.ini` uses 16 MB flash with a custom partition table. For a 4 MB clone, use the default 4 MB partitions and flash settings rather than the supplied 16 MB layout.
+GPIO35 is input-only and has no internal pull-up: it relies on the board's physical pull-up. The firmware does not require new buttons or rewiring for compatible original T-Display boards.
 
-## Oscar screensaver, battery gauge, deep sleep
+## Native tests and verification
 
-![Oscar screensaver](docs/oscar_screensaver.png)
-
-- **30 seconds inactive:** show animated **Oscar** in a larger font. Either button dismisses the saver without selecting or starting anything.
-- **60 seconds total inactivity:** turn off/sleep the ST7789, turn off backlight and GPIO14 battery-voltage divider, then enter ESP32 deep sleep.
-- **Wake:** press the **top (GPIO0)** button. The MCU restarts and returns to the previously selected game's READY screen. The wake press is consumed until released.
-- Auto-sleep is allowed on the game-selection menu, READY or GAME OVER screens; a running game is exempt. Holding both buttons does not count as inactivity.
-- Battery icon and approximate voltage-derived percentage are visible on the game HUD and game-selection menu. Actual accuracy depends on your board's ADC/resistor calibration; invalid readings show `--`.
-
-**Important:** GPIO0 is both a deep-sleep-capable RTC pin and the ESP32's BOOT strapping pin. Because the board has not been physically tested in this environment, verify that pressing top reliably wakes your particular TENSTAR board without entering download mode. If it doesn't, set `cfg::DeepSleepEnabled = false` in `include/Config.h` until the hardware is checked. The screensaver will still operate.
-
-## Files and customization
-
-- `include/ArcadeControls.h`: independently testable menu/chord/input policy; `kChordHoldMs=1000`, `kActionDelayMs=60`.
-- `include/ArcadeSelection.h`: the six menu selections and cycling order.
-- `src/main.cpp`: hardware input, menu state, NVS, battery, timing, power integration.
-- `src/Renderer.cpp`: game HUD, six-row selection menu, scenes and Oscar screen.
-- `src/BirdGame.cpp`, `src/DinoGame.cpp`, `src/StackGame.cpp`: unchanged gameplay engines.
-- `include/Config.h`: pins, corrected rotation, 30/60-second power thresholds, battery settings.
-
-### Tests
-
-```bash
+```sh
 bash test/native/run.sh
-python test/native/render_preview.py  # needs Python Pillow and g++
+python3 test/native/render_preview.py  # uses g++, Pillow, system DejaVu font
 ```
 
-The tests cover game mechanics, independent selection index, input edge/debounce, top no-op, simultaneous one-second hold, early aborted hold, prevention of inadvertent block drops, selecting/restarting games, all six menu options, battery gauge, 30/60-second inactivity, wake-button configuration, and C++ source syntax. The rendering previews are generated from production C++ game-rendering code with a local font rasterizer, **not** from a physical board.
+The test suite covers Bird, Dino, Tower, Tetris, Shooter, Racer, input debounce/chords, the eight-option menu and five/three-row paging, NVS score update events, battery sensing, timer wraparound, universal 30/60-second sleep during active gameplay, LCD portrait/landscape switching and deep-sleep pin configuration **using mock hardware APIs**.
 
-**Build limitation:** Native GCC/Clang and simulated-hardware checks were run, but this environment did **not** have the ESP32 PlatformIO toolchain to produce or verify an actual `firmware.bin`. Run the PlatformIO commands on your development machine before flashing. `BUILD_REPORT.md` separates verified and unverified steps.
+**Verification boundary:** Host-side GCC/Clang C++ tests and renderer previews are not a substitute for an actual ESP32 toolchain build, flashing or a hardware wake/voltage check. No precompiled `firmware.bin` is included. See `BUILD_REPORT.md` for the exact coverage and physical-board acceptance checklist.
 
-## Troubleshooting
+## Project organization
 
-- **The menu won't open:** Hold both physical buttons for **at least one second** after their presses are debounced. Release them both before navigating. Press both near the same time, or hold top first and then bottom.
-- **Bottom press seems slow:** Intentional 60 ms chord-detection delay; can be tuned in `ArcadeControls.h`.
-- **No battery percent:** Check GPIO34/GPIO14 voltage-divider circuit, battery connection and calibration. Clones can set `BatterySenseEnabled=false`.
-- **Black or upside-down screen:** Verify ST7789 pins/rotation, GPIO4 backlight, CH9102 serial output and USB data cable.
-- **Upload fails:** GPIO0 is BOOT; don't hold top while cold booting unless you intend to enter download mode. Lower upload speed to 115200 if serial upload is unstable.
-- **Sleep never wakes:** Hardware-verify GPIO0 LOW on press, pull-up and RTC EXT0 behavior; disable deep sleep if the clone is incompatible.
+- `include/ArcadeSelection.h`: centrally defined eight-option menu sequence.
+- `include/MenuLayout.h`: fixed five-option pages shared by renderer and tests.
+- `include/ArcadeControls.h`, `include/Input.h`: mode-dependent controls, chord timing and debounce.
+- `include/IdlePower.h`: game-independent inactivity state machine, 30/60-second phases.
+- `src/main.cpp`: main loop, sleep/wake and hardware integration, NVS record persistence, dynamic orientation.
+- `src/{BirdGame,DinoGame,StackGame,TetrisGame,ShooterGame,RacingGame}.cpp`: isolated game logic.
+- `src/Renderer.cpp`: production pixel renderer, readable five-row custom-font menus and Oscar screensaver.
+- `test/native/*`: pure/native unit, stubbed firmware integration and renderer-image tests.
 
-The game art is original block-style pixel art and does not include proprietary Minecraft or Flappy Bird assets.
+All visuals are original pixel graphics. The game requires no network access.

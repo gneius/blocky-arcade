@@ -5,13 +5,13 @@ namespace game {
 constexpr int MaxStackBlocks=64;
 struct StackBlock {float x=0,width=0;};
 struct StackLevel {const char* title;const char* shortTitle;float speed,maxSpeed;};
-extern const StackLevel StackLevels[2];
+extern const StackLevel StackLevels[1];
 class StackGame {
 public:
   State state=State::Ready;
-  uint8_t biome=0;
+  uint8_t biome=0; // fixed to 0: Foundry is the only stack environment
   float elapsed=0,deadTime=0,flash=0,scroll=0;
-  uint32_t score=0,best[2]={0};
+  uint32_t score=0,best[1]={0};
   StackBlock blocks[MaxStackBlocks];
   int count=1;
   StackBlock moving{8,82};

@@ -1,9 +1,17 @@
 #include "ArcadeControls.h"
+#include "MenuLayout.h"
 #include <cassert>
 #include <cstdint>
 #include <iostream>
 using control::ArcadeControls;
 using control::Event;
+static_assert(game::MenuLayout::PerPage==5,"Menu must show exactly 5 options per full page");
+static_assert(game::MenuLayout::PageCount==2,"Menu must have 2 pages");
+static_assert(game::MenuLayout::pageFor(4)==0,"Foundry is item 5 on page 1");
+static_assert(game::MenuLayout::pageFor(5)==1,"Tetris starts page 2");
+static_assert(game::MenuLayout::firstOnPage(7)==5,"Racing shares page 2");
+static_assert(game::MenuLayout::entriesOnPage(4)==5,"Page 1 has five entries");
+static_assert(game::MenuLayout::entriesOnPage(5)==3,"Page 2 has three entries");
 int main(){
  ArcadeControls ui;
  ui.begin(true);
@@ -58,5 +66,56 @@ int main(){
  assert(ui.update(x, true, true, true, true)==Event::None);
  assert(ui.update(x+999u, false, false, true, true)==Event::None);
  assert(ui.update(x+1000u, false, false, true, true)==Event::OpenMenu);
+ // In Tetris: A left, B right, short chord rotate; long chord opens menu.
+ ui.begin(false);
+ assert(ui.update(10,true,false,true,false,true)==Event::None);
+ assert(ui.update(70,false,false,true,false,true)==Event::Left);
+ assert(ui.update(90,false,false,false,false,true)==Event::None);
+ assert(ui.update(100,false,true,false,true,true)==Event::None);
+ assert(ui.update(160,false,false,false,true,true)==Event::Right);
+ assert(ui.update(450,false,false,false,true,true)==Event::SoftDrop);
+ assert(ui.update(451,false,false,false,true,true)==Event::None);
+ assert(ui.update(540,false,false,false,true,true)==Event::SoftDrop);
+ ui.begin(false);
+ assert(ui.update(100,true,true,true,true,true)==Event::None);
+ assert(ui.update(150,false,false,true,true,true)==Event::None);
+ assert(ui.update(230,false,false,false,true,true)==Event::Rotate);
+ assert(ui.update(240,false,false,false,true,true)==Event::None);
+ assert(ui.update(250,false,false,false,false,true)==Event::None);
+ ui.begin(false);
+ assert(ui.update(100,true,true,true,true,true)==Event::None);
+ assert(ui.update(1099,false,false,true,true,true)==Event::None);
+ assert(ui.update(1100,false,false,true,true,true)==Event::OpenMenu);
+ assert(ui.update(1120,false,false,false,false,true)==Event::None);
+ ui.begin(false);
+ assert(ui.update(10,true,false,true,false,false,true)==Event::None);
+ assert(ui.update(70,false,false,true,false,false,true)==Event::Left);
+ assert(ui.update(120,false,false,true,false,false,true)==Event::Left); // auto-repeat
+ assert(ui.update(135,false,false,false,false,false,true)==Event::None);
+ assert(ui.update(150,false,true,false,true,false,true)==Event::None);
+ assert(ui.update(210,false,false,false,true,false,true)==Event::Right);
+ ui.begin(false);
+ assert(ui.update(100,true,true,true,true,false,true)==Event::None);
+ assert(ui.update(190,false,false,false,true,false,true)==Event::None); // short chord consumed
+ assert(ui.update(200,false,false,false,false,false,true)==Event::None);
+ assert(ui.update(400,true,true,true,true,false,true)==Event::None);
+ assert(ui.update(1400,false,false,true,true,false,true)==Event::OpenMenu);
+ ui.begin(false);
+ assert(ui.update(100,true,false,true,false,false,false,true)==Event::None);
+ assert(ui.update(160,false,false,true,false,false,false,true)==Event::Left);
+ assert(ui.update(380,false,false,true,false,false,false,true)==Event::Left); // deliberate repeat
+ assert(ui.update(390,false,false,false,false,false,false,true)==Event::None);
+ assert(ui.update(460,false,true,false,true,false,false,true)==Event::None);
+ assert(ui.update(520,false,false,false,true,false,false,true)==Event::Right);
+ ui.begin(false);
+ assert(ui.update(100,true,true,true,true,false,false,true)==Event::None);
+ assert(ui.update(220,false,false,true,false,false,false,true)==Event::None); // short chord no steering
+ assert(ui.update(240,false,false,false,false,false,false,true)==Event::None);
+ ui.begin(false);
+ assert(ui.update(100,true,true,true,true,false,false,true)==Event::None);
+ assert(ui.update(1100,false,false,true,true,false,false,true)==Event::OpenMenu);
+ std::cout<<"PASS Racing controls: left/right repeat, short chord suppressed, 1s menu\n";
+ std::cout<<"PASS Shooter controls: A-left, B-right, hold-repeat, short chord consumed, 1s menu\n";
+ std::cout<<"PASS Tetris controls: A-left, B-right, B-soft-drop, short chord rotate, long chord menu\n";
  std::cout<<"PASS: menu key policy, no-op top, 1s chord, hold and abort, action suppression, menu selection and rollover\n";
 }
