@@ -1,6 +1,6 @@
 # RFC: Lua arcade runtime and wireless installable games
 
-Status: draft design; supersedes the Rust/WebAssembly-first proposal in PR #8. No implementation or hardware verification yet.
+Status: draft implementation in progress; supersedes the Rust/WebAssembly-first proposal in PR #8. Hardware verification remains outstanding.
 Baseline: Blocky Arcade v6.10, original ESP32-D0WD T-Display (240×135 landscape / 135×240 portrait, two buttons), PlatformIO Arduino C++ firmware on master. Pin the exact native source revision before starting migration.
 
 ## Objectives
@@ -75,7 +75,7 @@ Install state machine: begin -> transfer bounded chunks (offset/length/sequence/
 2. Lua spike: integrate minimal pinned Lua, custom allocator, sandbox and interruption tests; measure actual board; directly port Bird as end-to-end slice including both worlds, graphics and browser simulator. Gate continuation on original hardware.
 3. Port remaining five games in individual commits (Dino, Tower, Tetris, Shooter, Racer), validate one-to-one across all eight worlds. Preserve all system behaviors and native fallback.
 4. Implement package loader, transactional storage, dynamic catalog/launcher, recovery and negative tests; prove previously unknown Lua game runs without firmware change.
-5. Wi-Fi device-hosted editor/upload or browser studio and CLI, then BLE adapter and compatible phone client; test radio coexistence and failure recovery in separate commits.
+5. Only after Lua integration and direct migration/parity of all six games: implement the [device-hosted Wi-Fi upload portal](wifi-game-portal.md), then CLI/BLE in separate commits; test radio coexistence and recovery. The portal accepts Lua packages directly from phones/laptops over a temporary local AP, with optional captive-portal opening and a mandatory explicit URL fallback. Do not make the browser studio a prerequisite.
 6. Provide phone/laptop browser editor, simulator, SDK reference, templates and reproducible setup instructions. No compiler/cloud dependency for Lua authoring or deployment.
 7. Independent code review, fixes, full CI and real-board acceptance; no merge or flash deployment without approval.
 
