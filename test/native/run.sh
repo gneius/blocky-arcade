@@ -54,3 +54,9 @@ g++ "${flags[@]}" -DARCADE_NATIVE_TEST -I"$root/test/native/stubs" \
 /tmp/blocky-arcade-v64-firmware-integration shooter
 /tmp/blocky-arcade-v64-firmware-integration racing
 /tmp/blocky-arcade-v64-firmware-integration bluetooth
+
+# Runtime SDK contracts and bounded Lua allocator (no hardware dependency).
+runtime_test="$(mktemp)"
+trap 'rm -f "$runtime_test"' EXIT
+g++ "${flags[@]}" "$root/test/native/runtime_contract_tests.cpp" -o "$runtime_test"
+"$runtime_test"
