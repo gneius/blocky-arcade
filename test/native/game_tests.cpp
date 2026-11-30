@@ -265,6 +265,28 @@ static void testRacing(){
  assert(r.state==State::Playing); // other-lane car is harmless
  r.testAddCar(1,196.0f);r.update(.016f);
  assert(r.state==State::GameOver);
+ // A spawn must use the only clear lane, regardless of the random first lane
+ // or the order in which the occupied lanes appear in the car array.
+ for(uint32_t seed=1;seed<=64;++seed){
+  for(int freeLane=0;freeLane<RacingGame::LaneCount;++freeLane){
+   RacingGame traffic;traffic.seed(seed);traffic.start();
+   for(int lane=RacingGame::LaneCount-1;lane>=0;--lane)
+    if(lane!=freeLane)traffic.testAddCar(uint8_t(lane),-80.0f);
+   for(int frame=0;frame<11;++frame)traffic.update(.1f);
+   int count=0;bool spawnedInFreeLane=false;
+   for(const auto& car:traffic.cars)if(car.active){
+    ++count;
+    if(car.y<0&&car.lane==freeLane)spawnedInFreeLane=true;
+   }
+   assert(count==3&&spawnedInFreeLane);
+  }
+ }
+ // When all lanes are occupied near the spawn, do not create overlapping traffic.
+ RacingGame blocked;blocked.start();
+ for(int lane=0;lane<RacingGame::LaneCount;++lane)blocked.testAddCar(uint8_t(lane),-80.0f);
+ for(int frame=0;frame<11;++frame)blocked.update(.1f);
+ int blockedCount=0;for(const auto& car:blocked.cars)if(car.active)++blockedCount;
+ assert(blockedCount==RacingGame::LaneCount);
  r.start();
  // Stress traffic spawning and recycling with player far from traffic when possible.
  for(int i=0;i<12000;i++){
