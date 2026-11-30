@@ -71,6 +71,7 @@ static uint32_t currentScore(){
  }
  return racer.score;
 }
+#ifdef ARCADE_NATIVE_TEST
 static State currentState(){
  switch(currentGame()){
   case GameId::Bird:return bird.state;
@@ -82,6 +83,7 @@ static State currentState(){
  }
  return racer.state;
 }
+#endif
 static void fail(const char* text){
  Serial.print("FATAL: ");Serial.println(text);
  display.fillScreen(TFT_BLACK);
