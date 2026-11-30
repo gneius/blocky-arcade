@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <limits>
+#include <new>
 
 namespace arcade::runtime {
 // Lua-compatible allocator. Charge actual retained payload and our header,
@@ -48,7 +49,8 @@ public:
       if (old && nsize<old->capacity) return ptr;
       ++denials_; return nullptr;
     }
-    next->capacity=nsize;
+    // Explicitly begin the trivial header object's lifetime in C++17.
+    ::new (static_cast<void*>(next)) Header{nsize};
     used_=retained+total;
     if (used_>peak_) peak_=used_;
     return next+1;
