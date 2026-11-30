@@ -206,8 +206,8 @@ static void drawFrame(){
  if(bluetoothSettings){
   const char* names[MaxVisibleDevices];
   for(unsigned i=0;i<settingsDeviceCount;++i)names[i]=settingsDevices[i].name;
-  renderer.bluetoothSettings(settingsCursor,bluetooth.scanning(),bluetooth.connected(),
-                             bluetooth.volume(),names,settingsDeviceCount);
+  renderer.bluetoothSettings(settingsCursor,bluetooth.scanning(),bluetooth.scanFailed(),
+                             bluetooth.connected(),bluetooth.volume(),names,settingsDeviceCount);
   framebuffer.pushSprite(0,0);
   return;
  }

@@ -3,6 +3,7 @@
 ## Upcoming — Portrait Space Shooter and bouncing Oscar (PR)
 
 - Added Bluetooth Classic audio discovery, saved device and volume settings, and game sound effects.
+- Show discoverable Bluetooth Classic devices even when their inquiry metadata omits audio identification; display scan-start failures.
 - Matched Bluetooth settings row text to the large pixel font in the game menu.
 - Removed the GitHub Actions workflow; native regression tests remain available locally.
 - Simplified game dispatch and button-control flow without changing the game controls.
