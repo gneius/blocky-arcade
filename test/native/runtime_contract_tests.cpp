@@ -16,6 +16,12 @@ int main() {
   static_assert(validChunk(0,1,1) && validChunk(9,1,10));
   static_assert(!validChunk(10,1,10) && !validChunk(11,1,10));
   static_assert(!validChunk(0,0,10) && !validChunk(1,std::numeric_limits<size_t>::max(),10));
+  const char rawId[]={'a','b'};
+  assert(validWorldId(rawId,sizeof(rawId)));
+  assert(!validWorldId(rawId));
+  assert(!validWorldId(nullptr,1));
+  assert(!validWorldId("a\0b",3));
+  assert(!validWorldId(rawId,0));
   char maxId[MaxWorldId+1];
   memset(maxId,'a',MaxWorldId); maxId[MaxWorldId]=0;
   assert(validWorldId(maxId));
@@ -46,6 +52,10 @@ int main() {
     auto* tmp=a.resize(nullptr,32); assert(tmp); a.resize(tmp,0);
   }
   assert(a.used()==0);
+  // Lua's osize is not always a payload length; accounting must ignore it.
+  auto* block=BoundedAllocator::callback(&a,nullptr,12345,8);
+  assert(block && a.used()==8+header);
+  assert(BoundedAllocator::callback(&a,block,1,0)==nullptr && a.used()==0);
   BoundedAllocator zero(0); assert(!zero.resize(nullptr,1) && zero.used()==0);
   std::cout << "PASS: runtime contract, chunk validation, allocator quotas and lifecycle\n";
 }
