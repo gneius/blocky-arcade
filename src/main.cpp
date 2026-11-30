@@ -150,8 +150,8 @@ static void step(float dt){
  else if(selection==6)shooter.update(dt);
  else racer.update(dt);
 }
-// Reuse one framebuffer to avoid doubling RAM consumption. Tetris is 135x240
-// (buttons physically BELOW LCD); the other games and menu stay 240x135.
+// Reuse one framebuffer. Tetris, Shooter and Racing use portrait 135x240;
+// the other games and selection menu remain landscape 240x135.
 static void setOrientation(bool portrait){
  if(screenPortrait==portrait)return;
  framebuffer.deleteSprite();
@@ -168,7 +168,7 @@ static void setOrientation(bool portrait){
  screenPortrait=portrait;
 }
 static void drawFrame(){
- setOrientation(!controls.menuOpen()&&(selection==5||selection==7));
+ setOrientation(!controls.menuOpen()&&(selection==5||selection==6||selection==7));
  renderer.setBattery(batteryMonitor.status());
  if(controls.menuOpen()){renderer.selectionMenu(menuCursor);framebuffer.pushSprite(0,0);return;}
  if(selection<2)renderer.bird(bird);
@@ -302,8 +302,8 @@ void setup(){
  Serial.printf("UPPER MENU NEXT/WAKE=GPIO%d; LOWER ACTION/MENU SELECT=GPIO%d (active LOW)\n",cfg::PinUpper,cfg::PinLower);
  Serial.println("Bird/Dino/Tower use bottom action; Tetris/Shooter/Racing use both buttons; hold both 1 second for menu.");
  Serial.println("1 Meadow, 2 Nether, 3 Badlands, 4 Moonbase, 5 Foundry, 6 Tetris, 7 Space Shooter, 8 Traffic Racer");
- Serial.println("TETRIS (portrait): top=left, bottom=right, quick both=rotate, hold bottom=soft drop");
- Serial.println("SHOOTER (landscape): top=left, bottom=right (hold to move); automatic firing");
+ Serial.println("TETRIS (portrait): top=left, bottom=right, short both=rotate, hold both 1s=menu");
+ Serial.println("SHOOTER (portrait): top=left, bottom=right (hold to move); automatic firing");
  Serial.println("RACING (portrait): top=left lane, bottom=right lane; car drives automatically");
  Serial.println("No button activity for 30s -> Oscar (including active games); 60s -> deep sleep.");
  if(wokeFromTop)Serial.printf("Woke from deep sleep: restored world %u\n",unsigned(selection+1));

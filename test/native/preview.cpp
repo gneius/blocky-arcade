@@ -65,20 +65,20 @@ int main(int argc,char* argv[]){
   r.ready();draw.racing(r);frame.save(out+"/racing_ready");
   draw.screensaver(3500,true);frame.save(out+"/oscar_portrait");
  }
- frame.deleteSprite();frame.createSprite(240,135);
  {
   ShooterGame s;s.seed(1337);s.start();s.best=650;s.score=220;s.wave=3;s.elapsed=2.0f;
   for(int row=0;row<ShooterGame::EnemyRows;row++)for(int col=0;col<ShooterGame::EnemyCols;col++)
    if((row+col)%4==0)s.enemies[row][col]=false;
-  s.playerShots[0]={120.0f,70.0f,true};
-  s.enemyShots[0]={149.0f,94.0f,true};
+  s.playerShots[0]={67.0f,145.0f,true};
+  s.enemyShots[0]={91.0f,156.0f,true};
   draw.shooter(s);frame.save(out+"/world_7");
   s.ready();draw.shooter(s);frame.save(out+"/shooter_ready");
  }
+ frame.deleteSprite();frame.createSprite(240,135);
  draw.selectionMenu(0);frame.save(out+"/menu_page_1_bird");
  draw.selectionMenu(4);frame.save(out+"/menu_page_1_foundry");
  draw.selectionMenu(5);frame.save(out+"/menu_page_2_tetris");
  
  draw.screensaver(3500);frame.save(out+"/oscar_landscape");
- std::cout<<"Rendered 8 ESP32 worlds (6 landscape/2 portrait), 2 menu pages (5+3 rows), 2 Oscar orientations\n";
+ std::cout<<"Rendered 8 ESP32 worlds (5 landscape/3 portrait), 2 menu pages (5+3 rows), 2 Oscar orientations\n";
 }

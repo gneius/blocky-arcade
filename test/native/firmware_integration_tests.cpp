@@ -144,11 +144,13 @@ int main(int argc,char** argv){
   pressTop(1150);pressTop(1350); // Foundry -> Tetris -> Shooter
   pressBottom(1550);
   assert(arcade_test_selection()==6&&arcade_test_state()==game::State::Playing);
+  assert(arcade_test_portrait()); // Shooter rotates the LCD to 135x240
   tick(32000);
   assert(arcade_test_power_phase()==power::Phase::Screensaver);
   const int n=arcade_test_shooter_bullets();
   tick(42000);
   assert(arcade_test_shooter_bullets()==n); // auto-fire cannot reset idle
+  assert(arcade_test_portrait()); // Oscar uses portrait too
   tick(62000);
   assert(simulatedSleepCalls==1);
   std::cout<<"PASS active Shooter: auto-fire cannot keep firmware awake\n";
@@ -236,6 +238,9 @@ int main(int argc,char** argv){
   assert(arcade_test_tetris_piece_y()>dropStart);
   tick(2810,HIGH,HIGH);tick(2845,HIGH,HIGH);
   tick(3000,LOW,LOW);tick(3035,LOW,LOW);
+  const int yBeforeChord=arcade_test_tetris_piece_y();
+  tick(3535,LOW,LOW); // 500 ms hold: cannot trigger a hard drop
+  assert(arcade_test_tetris_piece_y()==yBeforeChord);
   tick(4035,LOW,LOW); // 1 second both -> game menu landscape
   assert(arcade_test_menu_open()&&!arcade_test_portrait());
   assert(arcade_test_menu_cursor()==5);
@@ -246,17 +251,17 @@ int main(int argc,char** argv){
   assert(arcade_test_menu_cursor()==6);
   pressBottom(1550); // select/start space shooter
   assert(arcade_test_selection()==6&&!arcade_test_menu_open());
-  assert(!arcade_test_portrait()&&arcade_test_state()==game::State::Playing);
-  assert(arcade_test_shooter_x()==120.0f&&arcade_test_shooter_lives()==3);
+  assert(arcade_test_portrait()&&arcade_test_state()==game::State::Playing);
+  assert(arcade_test_shooter_x()==67.0f&&arcade_test_shooter_lives()==3);
   pressTop(1800); // left
-  assert(arcade_test_shooter_x()<120.0f);
+  assert(arcade_test_shooter_x()<67.0f);
   float x=arcade_test_shooter_x();
   pressBottom(2000); // right
   assert(arcade_test_shooter_x()>x);
   // Sustained button press causes repeated horizontal moves, not any shot trigger.
   tick(2300,LOW,HIGH);tick(2335,LOW,HIGH);
   for(int i=1;i<=12;i++)tick(2335+i*50,LOW,HIGH);
-  assert(arcade_test_shooter_x()<120.0f);
+  assert(arcade_test_shooter_x()<67.0f);
   tick(3000,HIGH,HIGH);tick(3035,HIGH,HIGH);
   for(int i=1;i<=50;i++)tick(3035+i*20);
   assert(arcade_test_shooter_bullets()>0); // automatic firing
@@ -268,7 +273,7 @@ int main(int argc,char** argv){
   tick(5535,LOW,LOW);
   assert(arcade_test_menu_open()&&!arcade_test_portrait());
   assert(arcade_test_menu_cursor()==6);
-  std::cout<<"PASS shooter integration: landscape, 2-way held movement, auto-fire, no short-chord action, 1s menu\n";
+  std::cout<<"PASS shooter integration: portrait play, landscape menu, 2-way movement, auto-fire, 1s menu\n";
  }else if(scenario=="racing"){
   pressTop(1150); // Foundry -> Tetris
   pressTop(1350); // -> Shooter

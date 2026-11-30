@@ -1,5 +1,13 @@
 # Blocky Arcade changelog
 
+## Upcoming — Portrait Space Shooter and bouncing Oscar (PR)
+
+- Converted Space Shooter from landscape 240×135 to portrait 135×240, with a narrower alien formation, adjusted descent and projectile bounds, and a portrait-specific HUD.
+- Replaced the near-static Oscar display with two-axis bouncing motion. The larger-font word stays completely on screen, in portrait and landscape.
+- Preserved Tetris controls: short two-button tap rotates, bottom hold soft-drops, and a one-second two-button hold opens the menu; no hard drop.
+- Added tests for portrait shooter geometry, gameplay/menu orientation, and Oscar motion and boundaries.
+
+
 ## v6.10 — Five-row menu, original arcade styling retained
 
 - Restore **five items per page** (first page options 1–5; second page 6–8) with 14px high, 2x-scaled original pixel glyphs fitted to 18px menu rows.

@@ -11,6 +11,9 @@ g++ "${flags[@]}" -DARCADE_NATIVE_TEST \
 g++ "${flags[@]}" "$root/test/native/menu_controls_tests.cpp" \
  -o /tmp/blocky-arcade-v64-menu-controls
 /tmp/blocky-arcade-v64-menu-controls
+# Pure bouncing Oscar screensaver model: bounds and reflections in both orientations.
+g++ "${flags[@]}" "$root/test/native/oscar_motion_tests.cpp" -o /tmp/blocky-arcade-oscar-tests
+/tmp/blocky-arcade-oscar-tests
 # Battery gauge (pure model) and hardware reader (stubbed ADC): regression tests.
 g++ "${flags[@]}" -I"$root/test/native/stubs" \
  "$root/src/BatteryGauge.cpp" "$root/src/BatteryMonitor.cpp" \

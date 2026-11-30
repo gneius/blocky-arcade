@@ -197,16 +197,20 @@ static void testTetris(){
  std::cout<<"PASS Tetris: all seven piece rotations, bounds, wall kick, line clear, score, top-out, record, gravity\n";
 }
 static void testShooter(){
+ static_assert(ShooterGame::Width==135 && ShooterGame::Height==240,"Shooter portrait geometry");
+ static_assert(ShooterGame::PlayerY>200,"Shooter near bottom of portrait LCD");
  ShooterGame s;s.seed(1234567);s.ready();
- assert(s.state==State::Ready&&s.lives==3&&s.wave==1&&s.aliveCount()==21);
+ assert(s.enemyX(ShooterGame::EnemyCols-1)+13<ShooterGame::Width);
+ assert(s.enemyY(ShooterGame::EnemyRows-1)>s.enemyY(0));
+ assert(s.state==State::Ready&&s.lives==3&&s.wave==1&&s.aliveCount()==20);
  s.start();assert(s.state==State::Playing&&s.score==0);
- s.move(-1);assert(s.playerX==115);
- s.move(1);assert(s.playerX==120);
+ s.move(-1);assert(s.playerX==62);
+ s.move(1);assert(s.playerX==67);
  for(int i=0;i<90;i++)s.move(-1);
  assert(s.playerX==10);
  for(int i=0;i<90;i++)s.move(1);
- assert(s.playerX==230);
- s.playerX=120;
+ assert(s.playerX==125);
+ s.playerX=67;
  s.update(.1f);s.update(.1f);
  bool fired=false;for(const auto& shot:s.playerShots)fired|=shot.active;
  assert(fired); // shooting requires no user fire input
@@ -220,20 +224,20 @@ static void testShooter(){
  assert(!s.takeRecord(saved));
  // When the formation is cleared a fresh wave arrives.
  s.testRemoveAllEnemies();s.update(.016f);
- assert(s.wave==2&&s.aliveCount()==21);
+ assert(s.wave==2&&s.aliveCount()==20);
  // Incoming fire costs one life; grace period prevents instant multiple hits.
- s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ s.testPlaceEnemyShot(s.playerX,float(ShooterGame::PlayerY-5));s.update(.016f);
  assert(s.lives==2&&s.state==State::Playing);
- s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ s.testPlaceEnemyShot(s.playerX,float(ShooterGame::PlayerY-5));s.update(.016f);
  assert(s.lives==2);
  for(int i=0;i<90;i++)s.update(.016f);
- s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ s.testPlaceEnemyShot(s.playerX,float(ShooterGame::PlayerY-5));s.update(.016f);
  assert(s.lives==1);
  for(int i=0;i<90;i++)s.update(.016f);
- s.testPlaceEnemyShot(s.playerX,108);s.update(.016f);
+ s.testPlaceEnemyShot(s.playerX,float(ShooterGame::PlayerY-5));s.update(.016f);
  assert(s.lives==0&&s.state==State::GameOver);
  s.start();assert(s.lives==3&&s.score==0&&s.best>=10);
- std::cout<<"PASS Shooter: auto-fire, horizontal bounds, aliens, scoring, waves, 3 lives, grace and NVS\n";
+ std::cout<<"PASS Shooter: portrait geometry, auto-fire, horizontal bounds, aliens, scoring, waves, 3 lives, grace and NVS\n";
 }
 static void testRacing(){
  RacingGame r;r.seed(12345);r.ready();

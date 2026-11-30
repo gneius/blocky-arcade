@@ -8,13 +8,13 @@ uint32_t ShooterGame::random_(){
 }
 void ShooterGame::seed(uint32_t value){rng_=value?value:0x857C45D3u;}
 void ShooterGame::startWave_(){
- formationX=29;formationY=28;formationDirection=1;
+ formationX=18;formationY=39;formationDirection=1;
  for(auto& row:enemies)for(bool& alive:row)alive=true;
  for(auto& shot:enemyShots)shot.active=false;
  enemyFireTimer_=0.9f;
 }
 void ShooterGame::ready(){
- state=State::Ready;playerX=120;elapsed=flash=invulnerable=0;
+ state=State::Ready;playerX=67;elapsed=flash=invulnerable=0;
  score=0;wave=1;lives=3;fireTimer_=0;
  for(auto& shot:playerShots)shot.active=false;
  startWave_();recordDirty_=false;
@@ -22,14 +22,14 @@ void ShooterGame::ready(){
 void ShooterGame::start(){ready();state=State::Playing;fireTimer_=.13f;}
 void ShooterGame::move(int direction){
  if(state!=State::Playing||direction==0)return;
- playerX=std::max(10.0f,std::min(230.0f,playerX+(direction<0?-5.0f:5.0f)));
+ playerX=std::max(10.0f,std::min(float(Width-10),playerX+(direction<0?-5.0f:5.0f)));
 }
 int ShooterGame::aliveCount() const{
  int count=0;for(const auto& row:enemies)for(bool alive:row)if(alive)++count;
  return count;
 }
 void ShooterGame::fire_(){
- for(auto& shot:playerShots)if(!shot.active){shot={playerX,104,true};return;}
+ for(auto& shot:playerShots)if(!shot.active){shot={playerX,float(PlayerShotY),true};return;}
 }
 void ShooterGame::enemyFire_(){
  // Choose a still-living alien and fire vertically downward, never homing.
@@ -70,15 +70,15 @@ void ShooterGame::update(float dt){
  for(int row=0;row<EnemyRows;row++)for(int col=0;col<EnemyCols;col++)if(enemies[row][col]){
   left=std::min(left,enemyX(col));right=std::max(right,enemyX(col)+13.0f);
  }
- if(right>=233&&formationDirection>0){formationX-=(right-233);formationDirection=-1;formationY+=5;}
- if(left<=7&&formationDirection<0){formationX+=(7-left);formationDirection=1;formationY+=5;}
+ if(right>=Width-7&&formationDirection>0){formationX-=(right-(Width-7));formationDirection=-1;formationY+=8;}
+ if(left<=7&&formationDirection<0){formationX+=(7-left);formationDirection=1;formationY+=8;}
  for(int row=0;row<EnemyRows;row++)for(int col=0;col<EnemyCols;col++)
-  if(enemies[row][col]&&enemyY(row)+12>=106){finish_();return;}
+  if(enemies[row][col]&&enemyY(row)+12>=PlayerY-22){finish_();return;}
  // Player bullets climb into the alien formation.
  for(auto& shot:playerShots){
   if(!shot.active)continue;
   shot.y-=188.0f*dt;
-  if(shot.y<15){shot.active=false;continue;}
+  if(shot.y<29){shot.active=false;continue;}
   bool hit=false;
   for(int row=0;row<EnemyRows&&!hit;row++)for(int col=0;col<EnemyCols;col++){
    if(!enemies[row][col])continue;
@@ -105,8 +105,8 @@ void ShooterGame::update(float dt){
  for(auto& shot:enemyShots){
   if(!shot.active)continue;
   shot.y+=(66.0f+std::min(36.0f,float(wave)*2.5f))*dt;
-  if(shot.y>127){shot.active=false;continue;}
-  if(invulnerable<=0&&std::fabs(shot.x-playerX)<8&&shot.y>=104&&shot.y<=122){
+  if(shot.y>Height-10){shot.active=false;continue;}
+  if(invulnerable<=0&&std::fabs(shot.x-playerX)<8&&shot.y>=PlayerY-12&&shot.y<=PlayerY+8){
    shot.active=false;hit_();
   }
  }
