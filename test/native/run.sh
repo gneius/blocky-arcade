@@ -19,6 +19,11 @@ g++ "${flags[@]}" -I"$root/test/native/stubs" \
  "$root/src/BatteryGauge.cpp" "$root/src/BatteryMonitor.cpp" \
  "$root/test/native/battery_tests.cpp" -o /tmp/blocky-arcade-battery-tests
 /tmp/blocky-arcade-battery-tests
+# Exercise the production Bluetooth discovery callbacks against ESP-IDF shims.
+g++ "${flags[@]}" -I"$root/test/native/bt_stubs" \
+ "$root/src/BluetoothAudio.cpp" "$root/test/native/bluetooth_discovery_tests.cpp" \
+ -o /tmp/blocky-arcade-bluetooth-discovery
+/tmp/blocky-arcade-bluetooth-discovery
 # Arduino/Preferences/TFT_eSPI API shims: syntax check only, not an actual ESP32 build.
 g++ "${flags[@]}" -DARCADE_NATIVE_TEST -I"$root/test/native/stubs" -fsyntax-only \
  "$root/src/BirdGame.cpp" "$root/src/DinoGame.cpp" \

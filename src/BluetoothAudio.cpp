@@ -7,6 +7,7 @@ void BluetoothAudio::begin() {}
 void BluetoothAudio::update() {}
 void BluetoothAudio::scan() {}
 bool BluetoothAudio::scanning() const { return false; }
+bool BluetoothAudio::scanFailed() const { return false; }
 unsigned BluetoothAudio::deviceCount() const { return 0; }
 bool BluetoothAudio::device(unsigned, Device&) const { return false; }
 void BluetoothAudio::connect(unsigned) {}
@@ -50,7 +51,7 @@ struct State {
   bool initialized = false;
   bool profileReady = false;
   bool scanning = false;
-  bool scanPending = false;
+  bool scanFailed = false;
   bool cancelRequested = false;
   bool hasTarget = false;
   bool connectRequested = false;
@@ -75,15 +76,8 @@ bool sameAddress(const uint8_t* a, const uint8_t* b) {
   return memcmp(a, b, 6) == 0;
 }
 
-// Inquiry reports are hints, not an SDP guarantee. Accept an advertised Audio
-// Sink UUID or common audio-output classes; reject unrelated AV devices.
-bool outputClass(uint32_t cod) {
-  if (esp_bt_gap_get_cod_major_dev(cod) != ESP_BT_COD_MAJOR_DEV_AV) return false;
-  const uint32_t minor = esp_bt_gap_get_cod_minor_dev(cod);
-  return minor == 1 || minor == 2 || (minor >= 4 && minor <= 8) || minor == 10;
-}
-
-void inspectEir(const uint8_t* data, unsigned size, char* name, bool& sink) {
+// Inquiry metadata is optional; all Classic results remain selectable.
+void inspectEir(const uint8_t* data, unsigned size, char* name) {
   for (unsigned pos = 0; pos < size;) {
     const unsigned field = data[pos++];
     if (!field || field > size - pos) break;
@@ -96,11 +90,6 @@ void inspectEir(const uint8_t* data, unsigned size, char* name, bool& sink) {
       memcpy(name, value, n);
       name[n] = '\0';
     }
-    if (type == ESP_BT_EIR_TYPE_CMPL_16BITS_UUID || type == ESP_BT_EIR_TYPE_INCMPL_16BITS_UUID) {
-      for (unsigned i = 0; i + 1 < length; i += 2) {
-        if (value[i] == 0x0b && value[i + 1] == 0x11) sink = true;
-      }
-    }
     pos += field;
   }
 }
@@ -109,24 +98,19 @@ void gapCallback(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t* param) {
   if (!param) return;
   if (event == ESP_BT_GAP_DISC_RES_EVT) {
     char name[33] = {};
-    bool sink = false;
     for (int i = 0; i < param->disc_res.num_prop; ++i) {
       const auto& prop = param->disc_res.prop[i];
       if (!prop.val || prop.len <= 0) continue;
-      if (prop.type == ESP_BT_GAP_DEV_PROP_COD && prop.len >= int(sizeof(uint32_t))) {
-        uint32_t cod;
-        memcpy(&cod, prop.val, sizeof(cod));
-        sink = sink || outputClass(cod);
-      } else if (prop.type == ESP_BT_GAP_DEV_PROP_BDNAME) {
+      if (prop.type == ESP_BT_GAP_DEV_PROP_BDNAME) {
         unsigned n = static_cast<unsigned>(prop.len);
         if (n > 32) n = 32;
         memcpy(name, prop.val, n);
         name[n] = '\0';
       } else if (prop.type == ESP_BT_GAP_DEV_PROP_EIR) {
-        inspectEir(static_cast<const uint8_t*>(prop.val), static_cast<unsigned>(prop.len), name, sink);
+        inspectEir(static_cast<const uint8_t*>(prop.val), static_cast<unsigned>(prop.len), name);
       }
     }
-    if (!sink) return;
+    const bool named = name[0] != '\0';
     if (!name[0]) {
       const auto* a = param->disc_res.bda;
       snprintf(name, sizeof(name), "%02X:%02X:%02X:%02X:%02X:%02X", a[0], a[1], a[2], a[3], a[4], a[5]);
@@ -136,9 +120,10 @@ void gapCallback(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t* param) {
       unsigned index = 0;
       while (index < state.count && !sameAddress(state.devices[index].address, param->disc_res.bda)) ++index;
       if (index < kMaxDevices) {
-        if (index == state.count) ++state.count;
+        const bool isNew = index == state.count;
+        if (isNew) ++state.count;
         memcpy(state.devices[index].address, param->disc_res.bda, 6);
-        memcpy(state.devices[index].name, name, sizeof(name));
+        if (isNew || named) memcpy(state.devices[index].name, name, sizeof(name));
       }
     }
     portEXIT_CRITICAL(&mux);
@@ -347,11 +332,6 @@ fail:
 
 void BluetoothAudio::update() {
   const uint32_t now = millis();
-  portENTER_CRITICAL(&mux);
-  const bool startPendingScan = state.scanPending && state.initialized && state.profileReady;
-  if (startPendingScan) state.scanPending = false;
-  portEXIT_CRITICAL(&mux);
-  if (startPendingScan) scan();
 
   enum class Action { None, Cancel, Connect, Disconnect, Check, Start } action = Action::None;
   uint8_t address[6] = {};
@@ -422,23 +402,28 @@ void BluetoothAudio::update() {
 
 void BluetoothAudio::scan() {
   portENTER_CRITICAL(&mux);
-  const bool start = state.initialized && state.profileReady && !state.scanning;
-  if (state.initialized && !state.profileReady) state.scanPending = true;
+  const bool start = state.initialized && !state.scanning;
+  if (!state.initialized) state.scanFailed = true;
   if (start) {
     state.count = 0;
     state.scanning = true;
+    state.scanFailed = false;
     state.cancelRequested = false;
   }
   portEXIT_CRITICAL(&mux);
   if (start && esp_bt_gap_start_discovery(ESP_BT_INQ_MODE_GENERAL_INQUIRY, 8, 0) != ESP_OK) {
     portENTER_CRITICAL(&mux);
     state.scanning = false;
+    state.scanFailed = true;
     portEXIT_CRITICAL(&mux);
   }
 }
 
 bool BluetoothAudio::scanning() const {
-  portENTER_CRITICAL(&mux); const bool result = state.scanning || state.scanPending; portEXIT_CRITICAL(&mux); return result;
+  portENTER_CRITICAL(&mux); const bool result = state.scanning; portEXIT_CRITICAL(&mux); return result;
+}
+bool BluetoothAudio::scanFailed() const {
+  portENTER_CRITICAL(&mux); const bool result = state.scanFailed; portEXIT_CRITICAL(&mux); return result;
 }
 unsigned BluetoothAudio::deviceCount() const {
   portENTER_CRITICAL(&mux); const unsigned result = state.count; portEXIT_CRITICAL(&mux); return result;

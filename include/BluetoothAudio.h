@@ -19,6 +19,7 @@ public:
   // At most 12 candidate sinks are retained until the next scan.
   void scan();
   bool scanning() const;
+  bool scanFailed() const;
   unsigned deviceCount() const;
   bool device(unsigned index, Device& out) const;
   void connect(unsigned index);

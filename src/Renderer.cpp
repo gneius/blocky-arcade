@@ -899,7 +899,7 @@ void Renderer::selectionMenu(uint8_t cursor) {
  g.setTextColor(col(0xB7CDE4),dark);g.drawRightString(pageText,234,122,1);
 }
 
-void Renderer::bluetoothSettings(unsigned cursor, bool scanning, bool connected, uint8_t volume,
+void Renderer::bluetoothSettings(unsigned cursor, bool scanning, bool scanFailed, bool connected, uint8_t volume,
                                  const char* const* deviceNames, unsigned deviceCount) {
  const uint16_t bg=col(0x101A2C), dark=col(0x0C1323), ink=col(0xE6F0F8);
  const uint16_t accent=col(0x77B7FF);
@@ -909,9 +909,9 @@ void Renderer::bluetoothSettings(unsigned cursor, bool scanning, bool connected,
  g.fillSprite(bg);
  g.fillRect(0,0,240,20,dark);
  g.setTextColor(White,dark);g.drawString("BLUETOOTH",6,3,2);
- g.setTextColor(scanning?Yellow:(connected?col(0x8DE873):col(0xB7CDE4)),dark);
- g.drawRightString(scanning?(connected?"SCAN / CONNECTED":"SCANNING"):
-                   (connected?"CONNECTED":"DISCONNECTED"),234,6,1);
+ g.setTextColor(scanFailed?col(0xFF8658):(scanning?Yellow:(connected?col(0x8DE873):col(0xB7CDE4))),dark);
+ g.drawRightString(scanFailed?"SCAN FAILED":(scanning?(connected?"SCAN / CONNECTED":"SCANNING"):
+                   (connected?"CONNECTED":"DISCONNECTED")),234,6,1);
  g.fillRect(0,20,240,2,accent);
  for(unsigned row=0;row<5 && first+row<count;++row) {
   const unsigned index=first+row;
