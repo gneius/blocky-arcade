@@ -10,7 +10,13 @@ struct PackageInfo {
   uint32_t version=0;
   uint16_t apiVersion=ApiVersion;
   uint32_t totalBytes=0;
+  uint16_t worldCount=0;
   uint8_t sha256[DigestBytes]{};
+};
+inline constexpr size_t MaxWorldTitle=48;
+struct CatalogWorld {
+  World world;
+  char title[MaxWorldTitle+1]{};
 };
 enum class InstallPhase : uint8_t { Idle, Receiving, Verifying, Validating, Committing, Complete, Failed };
 struct InstallStatus {
@@ -39,6 +45,8 @@ public:
   virtual ~IGameStore()=default;
   virtual Result count(size_t& out)=0;
   virtual Result info(size_t index,PackageInfo& out)=0;
+  // Read launcher metadata without loading or executing game source.
+  virtual Result worldInfo(const PackageId& id,size_t index,CatalogWorld& out)=0;
   // A returned source is owned by the store until closeSource is called.
   virtual Result openSource(const PackageId& id,ISource*& out)=0;
   virtual void closeSource(ISource& source) noexcept=0;
