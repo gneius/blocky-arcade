@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "tap_target",
+  "version": 1,
+  "api_version": 1,
+  "runtime": "lua",
+  "entry": "main.lua",
+  "worlds": [
+    {
+      "id": "tap_target",
+      "title": "Tap Target",
+      "variant": 0,
+      "orientation": "landscape",
+      "controls": "action_only"
+    }
+  ]
+}

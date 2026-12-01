@@ -39,3 +39,6 @@ done
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
   "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/ShooterGame.cpp" "$root/test/native/lua_shooter_parity.cpp" "$tmp"/*.o -lm -o "$tmp/shooter_parity"
 "$tmp/shooter_parity" "$root/games/space_shooter/main.lua"
+
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$root/include" "$root/test/native/package_format_tests.cpp" -o "$tmp/package_format"
+"$tmp/package_format"
