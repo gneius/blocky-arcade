@@ -35,7 +35,7 @@ The lilygo-t-display target is the original silent C++ reference build.
 ## 2. Test the built-in games
 
 Cold boot highlights Tower Foundry. Top cycles, bottom selects and starts;
-hold both buttons for a second to return to the menu. All eight original
+press reset to return to the menu. All eight original
 worlds remain in their original order. Bird/Dino/Tower are landscape;
 Tetris/Shooter/Racer are portrait. The existing game controls, high-score
 keys, battery gauge, 30-second Oscar screensaver and 60-second inactivity
@@ -110,7 +110,7 @@ error. The session is not intended as a public distribution service.
 - [ ] Verify physical flash/PSRAM and boot the lua-arcade build.
 - [ ] Play all eight worlds; compare controls, HUD, collisions, difficulty,
   animations and orientation to the C++ baseline. Test record preservation.
-- [ ] Check 30/60-second inactivity, wake-to-READY, and menu chord behavior.
+- [ ] Check 30/60-second inactivity, wake-to-READY, Tetris two-button soft drop, and reset-to-menu behavior.
 - [ ] Test Wi-Fi session on laptop and iPhone: captive popup and direct URL,
   file picker, success/error messages, disconnect, re-entry.
 - [ ] Upload Tap Target, play, reboot, verify game and best score persist.

@@ -13,7 +13,7 @@ The original ST7789 has only 240×135 pixels. The v6.10 menu uses the full lands
 
 - Top button in menu: highlight next item, advancing page automatically; item 8 wraps to 1.
 - Bottom button in menu: start a fresh run of the highlighted game.
-- Hold both buttons for 1 second from gameplay: pause gameplay and open the menu.
+- The menu opens on cold boot/reset only; a held two-button chord is a game action, not a menu shortcut.
 - On three legacy games top alone is a no-op during gameplay, bottom operates as before. Tetris/Shooter/Racing retain their dedicated two-button controls.
 - The Oscar screensaver begins after 30 seconds without physical button activity, irrespective of game/menu; deep sleep begins at 60 seconds, restoring the previous selection on GPIO0 wake.
 

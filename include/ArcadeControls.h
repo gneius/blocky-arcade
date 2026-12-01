@@ -2,18 +2,19 @@
 #include <stdint.h>
 
 // Menu/input policy independent of Arduino or TFT_eSPI.
+// - The menu appears on cold boot/reset only; there is no in-game chord menu.
 // - In Bird/Dino/Stack, top is ignored and bottom is the only action.
 // - In Tetris/Shooter/Racing, both buttons are directional controls.
-// - Holding BOTH buttons for a full second opens the selection menu.
+// - A short two-button chord is consumed in every game and rotates in Tetris.
+// - Holding BOTH buttons is a game action: Tetris repeats SoftDrop while held.
 // - A short dispatch delay on the lower button avoids an accidental game action
-//   when the user presses lower just before upper while entering the menu.
+//   when the user presses lower just before upper while chording.
 // - In the menu, upper cycles, lower starts the highlighted game.
 // - Chord and selection presses are consumed until both buttons are released.
 namespace control {
-enum class Event : uint8_t { None, Action, OpenMenu, Next, Select, Left, Right, Rotate, SoftDrop };
+enum class Event : uint8_t { None, Action, Next, Select, Left, Right, Rotate, SoftDrop };
 class ArcadeControls {
 public:
-  static constexpr uint32_t kChordHoldMs = 1000;
   static constexpr uint32_t kActionDelayMs = 60;
   static constexpr uint32_t kSoftDropStartMs = 350;
   static constexpr uint32_t kSoftDropRepeatMs = 90;
@@ -26,13 +27,13 @@ public:
     chord_ = false;
     pending_ = false;
     chordSince_ = actionSince_ = 0;
-    bottomSince_ = lastSoftDrop_ = lastMove_ = 0;
+    lastSoftDrop_ = lastMove_ = 0;
     pendingUpper_ = false;
-    bottomTracking_ = false;
+    chordDrop_ = false;
   }
   bool menuOpen() const { return menu_; }
   bool chordInProgress() const { return chord_; }
-  bool gameplayPaused() const { return menu_ || chord_ || waitRelease_; }
+  bool gameplayPaused() const { return menu_ || waitRelease_; }
   void consumeUntilReleased() {
     waitRelease_ = true;
     chord_ = false;
@@ -64,31 +65,19 @@ public:
       pending_ = true;
       pendingUpper_ = false;
       actionSince_ = now;
-      bottomTracking_ = true;
-      bottomSince_ = now;
-      lastSoftDrop_ = now;
       lastMove_ = now;
     }
-    if (!lowerDown) bottomTracking_ = false;
     if (pending_ && uint32_t(now - actionSince_) >= kActionDelayMs) {
       pending_ = false;
       lastMove_ = now;
       return directional ? (pendingUpper_ ? Event::Left : Event::Right) : Event::Action;
     }
     // Space shooter: hold either direction to move repeatedly; weapon fires itself.
-    // The pending 60ms chord window ensures an intended menu hold cannot steer.
+    // The pending 60ms chord window ensures an intended chord cannot steer.
     if ((shooter || racing) && !pending_ && (upperDown != lowerDown) &&
         uint32_t(now - lastMove_) >= (racing ? kRacingRepeatMs : kShooterRepeatMs)) {
       lastMove_ = now;
       return upperDown ? Event::Left : Event::Right;
-    }
-    // B short tap moves right; continued holding accelerates gravity.
-    if (tetris && lowerDown && !upperDown && bottomTracking_ &&
-        uint32_t(now - bottomSince_) >= kSoftDropStartMs &&
-        uint32_t(now - lastSoftDrop_) >= kSoftDropRepeatMs) {
-      lastSoftDrop_ = now;
-      lastMove_ = now;
-      return Event::SoftDrop;
     }
     return Event::None;
   }
@@ -103,22 +92,26 @@ private:
     return Event::None;
   }
 
+  // A short chord rotates in Tetris and is consumed in every other game.
+  // Holding the chord is a game action: Tetris repeats SoftDrop while held.
   Event updateChord(uint32_t now, bool bothDown, bool tetris) {
     if (!bothDown) {
-      // A short chord rotates in Tetris and is consumed in every other game.
       consumeUntilReleased();
-      return tetris ? Event::Rotate : Event::None;
+      return (tetris && !chordDrop_) ? Event::Rotate : Event::None;
     }
 
     pending_ = false; // cancel an undelivered action
     if (!chord_) {
       chord_ = true;
       chordSince_ = now;
+      lastSoftDrop_ = now;
+      chordDrop_ = false;
     }
-    if (uint32_t(now - chordSince_) >= kChordHoldMs) {
-      menu_ = true;
-      consumeUntilReleased();
-      return Event::OpenMenu;
+    if (tetris && uint32_t(now - chordSince_) >= kSoftDropStartMs &&
+        uint32_t(now - lastSoftDrop_) >= kSoftDropRepeatMs) {
+      lastSoftDrop_ = now;
+      chordDrop_ = true;
+      return Event::SoftDrop;
     }
     return Event::None;
   }
@@ -129,10 +122,9 @@ private:
   bool pending_ = false;
   uint32_t chordSince_ = 0;
   uint32_t actionSince_ = 0;
-  uint32_t bottomSince_ = 0;
   uint32_t lastSoftDrop_ = 0;
   uint32_t lastMove_ = 0;
   bool pendingUpper_ = false;
-  bool bottomTracking_ = false;
+  bool chordDrop_ = false;
 };
 } // namespace control

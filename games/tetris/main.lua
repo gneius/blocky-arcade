@@ -215,6 +215,7 @@ local function render()
     else
       text(67,118,1,1,white,overlay,"A: LEFT  B: RIGHT")
       text(67,132,1,1,white,overlay,"BOTH TAP: ROTATE")
+      text(67,141,1,1,white,overlay,"BOTH HOLD: DROP")
       text(67,151,1,1,0x8AE4C6,overlay,"TAP A/B: START")
     end
   elseif flash>0 then rect(5,20,104,204,0xFFE28A) end

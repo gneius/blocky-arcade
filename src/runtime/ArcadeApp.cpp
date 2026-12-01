@@ -267,8 +267,6 @@ void handleControl(uint32_t now,bool upperEdge,bool lowerEdge,bool upperDown,boo
   const auto event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,
     profile==rt::ControlProfile::Tetris,profile==rt::ControlProfile::Shooter,profile==rt::ControlProfile::Racing);
   switch(event) {
-    case control::Event::OpenMenu:
-      launcher.stop(); cursor=selection; drawMenu(); return;
     case control::Event::Next:
       cursor=uint8_t((cursor+1)%(catalog.count()+1)); drawMenu(); return;
     case control::Event::Select:

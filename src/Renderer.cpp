@@ -496,7 +496,7 @@ void Renderer::panel(const char* gameName,const char* lvl,const char* hint,
   g.drawCentreString(lvl,120,74,1);
   g.setTextColor(Yellow,col(0x111827));g.drawCentreString(hint,120,89,1);
  }
- g.setTextColor(White,col(0x111827));g.drawCentreString("HOLD BOTH 1s: MENU",120,103,1);
+ g.setTextColor(White,col(0x111827));g.drawCentreString("RESET: MENU",120,103,1);
  g.fillRect(24,112,192,2,trim);
 }
 void Renderer::deathBanner(const char* text){
@@ -645,6 +645,7 @@ void Renderer::tetris(const TetrisGame& t){
   }else{
    g.setTextColor(White,overlay);g.drawCentreString("A: LEFT  B: RIGHT",67,118,1);
    g.drawCentreString("BOTH TAP: ROTATE",67,132,1);
+  g.drawCentreString("BOTH HOLD: DROP",67,141,1);
    g.setTextColor(col(0x8AE4C6),overlay);g.drawCentreString("TAP A/B: START",67,151,1);
   }
  }else if(t.flash>0){
@@ -818,7 +819,7 @@ void Renderer::racing(const RacingGame& r){
    g.setTextColor(col(0x8DE9D6),pane);g.drawCentreString("A/B: RETRY",67,146,1);
   }
   g.setTextColor(col(0xC6D9E6),pane);
-  g.drawCentreString("HOLD BOTH: MENU",67,164,1);
+  g.drawCentreString("RESET: MENU",67,164,1);
  }
 }
 
