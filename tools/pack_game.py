@@ -13,7 +13,7 @@ WORLD_OFFSET = 65
 WORLD_BYTES = 44
 RESERVED = {"blocky_bird", "dino_dash", "tower_stack", "tetris", "space_shooter", "traffic-racer", "traffic_racer", "brick_blaster"}
 ORIENTATIONS = {"landscape": 0, "portrait": 1}
-CONTROLS = {"action_only": 0, "tetris": 1, "shooter": 2, "racing": 3}
+CONTROLS = {"action_only": 0, "tetris": 1, "shooter": 2, "racing": 3, "rhythm": 4}
 
 
 def field(value, limit, title=False):

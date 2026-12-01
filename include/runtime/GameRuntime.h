@@ -12,13 +12,24 @@ inline constexpr size_t MaxSessionBytes = 128;
 enum class Result : uint8_t { Ok, InvalidArgument, InvalidState, Incompatible,
   OutOfMemory, LimitExceeded, ScriptError, IoError, NotFound, Busy };
 enum class State : uint8_t { Ready=0, Playing=1, Dying=2, GameOver=3 };
-enum class Event : uint8_t { None=0, Action=1, Left=2, Right=3, Rotate=4, SoftDrop=5 };
+enum class Event : uint8_t { None=0, Action=1, Left=2, Right=3, Rotate=4, SoftDrop=5, Buttons=6 };
 enum class Orientation : uint8_t { Landscape, Portrait };
-enum class ControlProfile : uint8_t { ActionOnly, Tetris, Shooter, Racing };
+enum class ControlProfile : uint8_t { ActionOnly, Tetris, Shooter, Racing, Rhythm };
+// Event::Buttons is delivered only for Rhythm on debounced mask changes, including release (0).
 // Held-button mask passed to input(). Single-button events carry one bit; a
 // held two-button chord can also drive game actions (Tetris soft drop) and
 // then carries both bits, e.g. UpperHeld|LowerHeld.
 inline constexpr uint8_t UpperHeld = 1, LowerHeld = 2;
+
+// Optional, nonblocking, monophonic tone sink. The host owns all hardware.
+// stop() must be safe and idempotent. No script-selectable pin or volume.
+class IToneOutput {
+public:
+  virtual ~IToneOutput() = default;
+  virtual bool available() const noexcept = 0;
+  virtual bool play(uint16_t hz, uint16_t ms) noexcept = 0;
+  virtual void stop() noexcept = 0;
+};
 
 struct World {
   char id[MaxWorldId+1]{};

@@ -6,7 +6,7 @@ namespace arcade::runtime {
 // One VM, one source module, one owner task. No hardware dependencies.
 class LuaGameRuntime final : public IGameRuntime {
 public:
-  explicit LuaGameRuntime(size_t heapLimit) : vm_(heapLimit) {}
+  explicit LuaGameRuntime(size_t heapLimit, IToneOutput* audio=nullptr) : vm_(heapLimit), audio_(audio) {}
   Result load(ISource& source) override;
   Result initialize(const StartContext& context) override;
   Result input(Event event,uint8_t heldMask) override;
@@ -36,11 +36,17 @@ private:
   static int draw(lua_State* L);
   static int float32(lua_State* L);
   static int battery(lua_State* L);
+  static int tone(lua_State* L);
+  static int audioAvailable(lua_State* L);
   static int safeToString(lua_State* L);
   LuaVm vm_;
   int module_=LUA_NOREF;
   bool healthy_=false, initialized_=false;
   IGraphics* graphics_=nullptr;
+  IToneOutput* audio_=nullptr;
+  ControlProfile profile_=ControlProfile::ActionOnly;
+  bool soundAllowed_=false;
+  uint8_t toneCooldown_=0;
   uint32_t drawWork_=0, drawCalls_=0;
   Result drawError_=Result::Ok;
 };

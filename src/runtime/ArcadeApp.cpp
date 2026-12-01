@@ -16,6 +16,8 @@
 #include "runtime/TftGraphics.h"
 #include "runtime/WifiPortal.h"
 #include "runtime/WifiQr.h"
+#include "runtime/RhythmButtons.h"
+#include "runtime/ToneOutput.h"
 
 namespace {
 namespace rt=arcade::runtime;
@@ -33,7 +35,9 @@ game::Renderer renderer(framebuffer);
 rt::TftGraphics graphics(framebuffer);
 rt::PackageStore store;
 rt::GameCatalog catalog(store);
-rt::LuaGameRuntime runtime(80*1024); // cap only; allocation is lazy and preserves internal heap headroom
+rt::ToneOutput toneOutput;
+rt::RhythmButtons rhythmButtons;
+rt::LuaGameRuntime runtime(80*1024,&toneOutput); // cap only; allocation is lazy and preserves internal heap headroom
 rt::GameLauncher launcher(store,runtime);
 rt::WifiPortal portal(store,store,runtime);
 battery::Monitor batteryMonitor;
@@ -177,6 +181,7 @@ bool loadChoice(uint8_t index,bool start) {
   if(!catalog.get(index,choice)) return false;
   launcher.stop();
   selection=index;
+  rhythmButtons.reset();
   orient(choice.orientation==rt::Orientation::Portrait);
   if(!launcher.load(choice)) { errorScreen("Could not load game"); return false; }
   if(start&&!launcher.input(rt::Event::Action,0)) { errorScreen("Could not start game"); return false; }
@@ -264,6 +269,17 @@ rt::Event gameEvent(control::Event event) {
 void handleControl(uint32_t now,bool upperEdge,bool lowerEdge,bool upperDown,bool lowerDown) {
   rt::GameChoice choice{}; catalog.get(selection,choice);
   const auto profile=choice.controls;
+  // Keep the old menu/release gate, bypass its 60ms chord delay for rhythm.
+  if(!controls.menuOpen()&&profile==rt::ControlProfile::Rhythm) {
+    const bool paused=controls.gameplayPaused();
+    if(paused) controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown);
+    const uint8_t held=(upperDown?rt::UpperHeld:0)|(lowerDown?rt::LowerHeld:0);
+    uint8_t mask=0;
+    if(rhythmButtons.update(held,!paused&&int32_t(now-guardUntil)>=0,mask)) {
+      if(!launcher.input(rt::Event::Buttons,mask)||!launcher.saveRecord()) errorScreen("Game input failed");
+    }
+    return;
+  }
   const auto event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,
     profile==rt::ControlProfile::Tetris,profile==rt::ControlProfile::Shooter,profile==rt::ControlProfile::Racing);
   switch(event) {
@@ -298,6 +314,7 @@ void report(uint32_t now) {
 
 void setup() {
   Serial.begin(115200); delay(30);
+  toneOutput.begin();
   const bool woke=esp_sleep_get_wakeup_cause()==ESP_SLEEP_WAKEUP_EXT0;
   if(woke) rtc_gpio_deinit(static_cast<gpio_num_t>(cfg::PinUpper));
   batteryMonitor.begin();
@@ -321,6 +338,7 @@ void setup() {
 }
 void loop() {
   uint32_t now=millis();
+  toneOutput.poll(now);
   launcher.retryScores(now);
   topButton.poll(digitalRead(cfg::PinUpper)==LOW,now,cfg::DebounceMs);
   bottomButton.poll(digitalRead(cfg::PinLower)==LOW,now,cfg::DebounceMs);
@@ -330,7 +348,7 @@ void loop() {
 
   const bool saver=idle.phase()==power::Phase::Screensaver;
   if(upperEdge||lowerEdge||upperDown||lowerDown) idle.activity(now);
-  if(saver&&(upperEdge||lowerEdge)) { controls.consumeUntilReleased(); drawFrame(); }
+  if(saver&&(upperEdge||lowerEdge)) { rhythmButtons.reset(); controls.consumeUntilReleased(); drawFrame(); }
   else handleControl(now,upperEdge,lowerEdge,upperDown,lowerDown);
   if(screen!=Screen::Normal) return;
 
@@ -338,6 +356,7 @@ void loop() {
   const auto phase=idle.update(now);
   if(phase==power::Phase::DeepSleepDue) deepSleep();
   if(phase!=power::Phase::Awake) {
+    toneOutput.stop(); rhythmButtons.reset();
     if(uint32_t(now-lastFrame)>=cfg::ScreensaverFrameMs) {
       lastFrame=now;
       renderer.screensaver(idle.idleMs(now)-cfg::ScreensaverAfterMs,portrait);

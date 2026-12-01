@@ -64,7 +64,7 @@ inline bool decode(const uint8_t* bytes,size_t size,size_t fileSize,Manifest& ou
     if(i>=m.count) { if(!zero(w,WorldBytes)) return false; continue; }
     auto& item=m.worlds[i];
     if(!field(w,MaxUserWorldId+1,item.id)||!field(w+16,MaxTitle+1,item.title,true)) return false;
-    if(w[42]>uint8_t(Orientation::Portrait)||w[43]>uint8_t(ControlProfile::Racing)) return false;
+    if(w[42]>uint8_t(Orientation::Portrait)||w[43]>uint8_t(ControlProfile::Rhythm)) return false;
     item.variant=w[41]; item.orientation=static_cast<Orientation>(w[42]); item.controls=static_cast<ControlProfile>(w[43]);
     for(size_t j=0;j<i;++j) if(std::strcmp(m.worlds[j].id,item.id)==0) return false;
   }
