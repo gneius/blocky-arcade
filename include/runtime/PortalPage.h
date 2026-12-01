@@ -34,7 +34,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:12px;co
 <header><div class="brand"><span class="mark" aria-hidden="true">+</span> BLOCKY / ARCADE</div><span class="local">LOCAL DEVICE</span></header>
 <h1>Your game library.</h1><p>Upload Lua games directly to your arcade. No internet, app, or firmware update required.</p>
 <section class="card" aria-labelledby="upload-title"><h2 id="upload-title">Install a game</h2>
-<form id="form"><div class="drop" id="drop"><strong>Choose a Lua game package</strong><div class="file">.arcade · up to 32 KiB of Lua source</div>
+<form id="form"><div class="drop" id="drop"><strong>Choose a Lua game package</strong><div class="file">.arcade · device size limits apply</div>
 <input id="file" type="file" accept=".arcade,application/octet-stream" aria-label="Choose arcade package"><div id="fileinfo" class="file"></div></div>
 <button class="primary" id="upload" disabled>Upload game</button></form>
 <progress id="progress" value="0" max="100" hidden aria-label="Upload progress"></progress>
@@ -46,16 +46,16 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:12px;co
 'use strict';
 const $=id=>document.getElementById(id);
 const file=$('file'),upload=$('upload'),status=$('status'),progress=$('progress'),games=$('games'),done=$('done');
-let token='',busy=false,chosen=null;
+let token='',busy=false,chosen=null,limits=null;
 function message(text,type){status.textContent=text;status.dataset.error=String(type==='error');status.dataset.ok=String(type==='ok')}
-function controls(){upload.disabled=busy||!token||!chosen;done.disabled=busy||!token;file.disabled=busy;document.querySelectorAll('.actions button').forEach(b=>b.disabled=busy)}
+function controls(){upload.disabled=busy||!token||!chosen;done.disabled=busy||!token;file.disabled=busy;document.querySelectorAll('.actions button').forEach(b=>b.disabled=busy||!token)}
 function choose(value){chosen=value||null;$('fileinfo').textContent=chosen?chosen.name+' · '+Math.ceil(chosen.size/1024)+' KiB':'';controls()}
 file.addEventListener('change',()=>choose(file.files[0]));
 const drop=$('drop');for(const event of ['dragover','dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.toggle('drag',event==='dragover');if(event==='drop'&&!busy)choose(e.dataTransfer.files[0])});
 async function refresh(){
   const r=await fetch('/session',{cache:'no-store'});if(!r.ok)throw Error('Session unavailable');
-  const data=await r.json();token=data.token;
-  $('storage').textContent=data.mounted?Math.floor(data.free/1024).toLocaleString()+' KiB available · '+data.games.length+' / 16 packages':'Storage not initialized. See the setup guide.';
+  const data=await r.json();limits=data.limits;token=data.token;
+  $('storage').textContent=data.mounted?Math.floor(data.free/1024).toLocaleString()+' KiB available · '+data.games.length+' / '+limits.slots+' packages':'Storage not initialized. See the setup guide.';
   games.replaceChildren();
   for(const item of data.games){
     const row=document.createElement('div');row.className='row';
@@ -72,26 +72,32 @@ async function refresh(){
   controls()
 }
 async function mutate(action,item){
-  if(busy||!confirm(action+' '+item.title+'? High scores are retained.'))return;
+  if(busy||!token||!confirm(action+' '+item.title+'? High scores are retained.'))return;
   busy=true;controls();
   try{const r=await fetch('/'+action+'?id='+encodeURIComponent(item.id),{method:'POST',headers:{'X-Arcade-Token':token}});
     const text=await r.text();message(text,r.ok?'ok':'error');await refresh()
-  }catch(e){message('Connection lost. Reconnect and check the library.','error')}
+  }catch(e){token='';message('Connection lost. Reload to check the library.','error')}
   finally{busy=false;controls()}
 }
 $('form').addEventListener('submit',e=>{
-  e.preventDefault();if(busy||!chosen)return;
-  if(!chosen.name.toLowerCase().endsWith('.arcade')||chosen.size<=241||chosen.size>33009){message('Choose a valid .arcade package (maximum 33,009 bytes).','error');return}
+  e.preventDefault();if(busy||!token||!chosen||!limits)return;
+  if(!chosen.name.toLowerCase().endsWith('.arcade')||chosen.size<limits.minBytes||chosen.size>limits.maxBytes){message('Choose a valid .arcade package (maximum '+limits.maxBytes.toLocaleString()+' bytes).','error');return}
   busy=true;controls();progress.hidden=false;progress.value=0;message('Uploading package…');
   const request=new XMLHttpRequest();request.open('POST','/upload');
   request.setRequestHeader('X-Arcade-Token',token);request.setRequestHeader('X-Arcade-Length',String(chosen.size));
   request.upload.onprogress=e=>{if(e.lengthComputable){progress.value=Math.round(e.loaded*100/e.total);if(e.loaded===e.total)message('Validating and saving to flash…')}};
-  request.onload=async()=>{message(request.responseText,request.status===200?'ok':'error');busy=false;if(request.status===200){file.value='';choose(null)}
-    try{await refresh()}catch(e){message('Reconnect to refresh the library.','error')}controls()};
-  request.onerror=request.ontimeout=()=>{busy=false;message('Transfer interrupted. Reconnect and retry.','error');controls()};
+  request.onload=async()=>{
+    message(request.responseText,request.status===200?'ok':'error');
+    if(request.status===200){file.value='';choose(null)}
+    try{await refresh()}
+    catch(e){token='';message('Reload to refresh the library.','error')}
+    finally{busy=false;controls()}
+  };
+  request.onerror=request.ontimeout=request.onabort=()=>{busy=false;message('Transfer interrupted. Reconnect and retry.','error');controls()};
   request.timeout=90000;const data=new FormData();data.append('package',chosen);request.send(data)
 });
 done.addEventListener('click',async()=>{
+  if(busy||!token)return;
   busy=true;controls();try{const r=await fetch('/done',{method:'POST',headers:{'X-Arcade-Token':token}});
     if(!r.ok)throw Error();message('Session closed. Return to the arcade game menu.','ok');token=''
   }catch(e){message('If disconnected, use the arcade buttons to exit.','error')}finally{busy=false;controls()}

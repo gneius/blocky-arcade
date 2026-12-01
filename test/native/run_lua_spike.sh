@@ -77,3 +77,4 @@ html = (root/"include/runtime/PortalPage.h").read_text()
 (tmp/"portal.js").write_text(html.split("<script>", 1)[1].split("</script>", 1)[0])
 PY
 node --check "$tmp/portal.js"
+node "$root/test/native/portal_state_tests.js" "$tmp/portal.js"

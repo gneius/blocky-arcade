@@ -104,7 +104,11 @@ void WifiPortal::session() {
   json.reserve(2800);
   json="{\"token\":\""; json+=token_;
   json+="\",\"mounted\":"; json+=catalog_.mounted()?"true":"false";
-  json+=",\"free\":"; json+=String(catalog_.freeBytes()); json+=",\"games\":[";
+  json+=",\"free\":"; json+=String(catalog_.freeBytes());
+  json+=",\"limits\":{\"minBytes\":"; json+=String(unsigned(package::HeaderBytes+1));
+  json+=",\"maxBytes\":"; json+=String(unsigned(package::MaxBytes));
+  json+=",\"slots\":"; json+=String(unsigned(IInstalledCatalog::Slots));
+  json+="},\"games\":[";
   bool first=true;
   for(uint8_t slot=0;slot<IInstalledCatalog::Slots;++slot) {
     const auto& e=catalog_.entry(slot);
