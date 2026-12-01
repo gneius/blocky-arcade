@@ -172,7 +172,7 @@ void WifiPortal::mutate(bool revert) {
   const String id=server_.arg("id");
   if(!validWorldId(id.c_str(),id.length())||id.length()>package::MaxPackageId) { reply(400,"Invalid package ID"); return; }
   const bool ok=revert?installer_.rollback(id.c_str()):installer_.remove(id.c_str());
-  reply(ok?200:400,ok?(revert?"Previous version restored":"Game removed; records retained"):installer_.error());
+  reply(ok?200:400,ok?(revert?"Previous version restored":"Game deleted; high scores retained"):installer_.error());
 }
 }
 #endif

@@ -51,14 +51,14 @@ inline bool reserved(const char* id) {
 }
 // Decode only after the caller has read exactly HeaderBytes. No partial
 // result escapes on failure; digest verification is a separate streaming step.
-inline bool decode(const uint8_t* bytes,size_t size,size_t fileSize,Manifest& out) {
+inline bool decode(const uint8_t* bytes,size_t size,size_t fileSize,Manifest& out,bool allowReserved=false) {
   if(!bytes||size!=HeaderBytes||std::memcmp(bytes,Magic,sizeof(Magic))!=0) return false;
   if(bytes[8]!=ApiVersion||bytes[9]!=0) return false;
   Manifest m{};
   m.version=u32(bytes+10); m.sourceBytes=u32(bytes+14); m.count=bytes[18];
   if(!m.version||!m.sourceBytes||m.sourceBytes>MaxSource||
      fileSize!=HeaderBytes+m.sourceBytes||!m.count||m.count>MaxWorlds) return false;
-  if(!field(bytes+19,MaxPackageId+1,m.id)||reserved(m.id)) return false;
+  if(!field(bytes+19,MaxPackageId+1,m.id)||(!allowReserved&&reserved(m.id))) return false;
   for(size_t i=0;i<MaxWorlds;++i) {
     const uint8_t* w=bytes+WorldsOffset+i*WorldBytes;
     if(i>=m.count) { if(!zero(w,WorldBytes)) return false; continue; }

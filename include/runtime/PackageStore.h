@@ -39,13 +39,13 @@ private:
   static constexpr const char* Stage="/arcade/stage.tmp";
   static void path(char* out,uint8_t slot,uint8_t generation);
   static void tombstone(char* out,uint8_t slot);
-  static bool readPackage(const char* filename,package::Manifest& manifest);
+  static bool readPackage(const char* filename,package::Manifest& manifest,bool allowReserved=false);
   bool clearSlot(uint8_t slot);
   bool fail(const char* message) { error_=message; return false; }
   Entry entries_[Slots]{};
   fs::File upload_;
   size_t expected_=0,received_=0;
-  bool mounted_=false;
+  bool mounted_=false,cleanupPending_=false;
   const char* error_="";
 };
 }

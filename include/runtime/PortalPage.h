@@ -39,8 +39,8 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:12px;co
 <button class="primary" id="upload" disabled>Upload game</button></form>
 <progress id="progress" value="0" max="100" hidden aria-label="Upload progress"></progress>
 <div id="status" role="status" aria-live="polite">Connecting to arcade…</div></section>
-<section class="card" aria-labelledby="library-title"><h2 id="library-title">Installed games</h2><div id="storage" class="storage">Checking available storage…</div><div id="games"></div>
-<p class="empty">The eight built-in worlds are protected and always available.</p></section>
+<section class="card" aria-labelledby="library-title"><h2 id="library-title">Uploaded games</h2><div id="storage" class="storage">Checking available storage…</div><div id="games"></div>
+<p class="empty">Built-in games, including Brick Blaster, are protected and cannot be deleted. Only uploaded games are listed here.</p></section>
 <footer><span>Local developer session · unsigned Lua packages</span><button id="done" class="small" disabled>Disconnect</button></footer>
 </main><script>
 'use strict';
@@ -62,9 +62,9 @@ async function refresh(){
     const label=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
     name.className='name';name.textContent=item.title;meta.className='meta';meta.textContent=item.id+' · v'+item.version+' · '+item.worlds+' world(s)';
     label.append(name,meta);const actions=document.createElement('div');actions.className='actions';
-    for(const action of ['Rollback','Remove']){
+    for(const action of ['Rollback','Delete']){
       const b=document.createElement('button');b.type='button';b.className='small';b.textContent=action;
-      b.addEventListener('click',()=>mutate(action.toLowerCase(),item));actions.append(b)
+      b.addEventListener('click',()=>mutate(action==='Delete'?'remove':'rollback',item));actions.append(b)
     }
     row.append(label,actions);games.append(row)
   }
@@ -72,7 +72,7 @@ async function refresh(){
   controls()
 }
 async function mutate(action,item){
-  if(busy||!token||!confirm(action+' '+item.title+'? High scores are retained.'))return;
+  if(busy||!token||!confirm((action==='remove'?'Delete':'Restore previous version of')+' '+item.title+'? High scores are retained.'))return;
   busy=true;controls();
   try{const r=await fetch('/'+action+'?id='+encodeURIComponent(item.id),{method:'POST',headers:{'X-Arcade-Token':token}});
     const text=await r.text();message(text,r.ok?'ok':'error');await refresh()
