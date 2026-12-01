@@ -49,7 +49,9 @@ int main(int argc,char** argv) {
   assert(file);
   const std::string script{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
   game::DinoGame native;
-  rt::LuaGameRuntime lua(64*1024);
+  // 64-bit host allocations have larger pointers and allocator headers.
+  // This is a parity test, not the ESP32 memory feasibility gate.
+  rt::LuaGameRuntime lua(96*1024);
   rt::StartContext context{};
   Graphics graphics;
   uint32_t highest=0;
@@ -60,7 +62,9 @@ int main(int argc,char** argv) {
     std::strcpy(context.world.id,native.biome?"dino_moonbase":"dino_badlands");
     context.best=native.best[native.biome];
     Source source(script);
-    assert(lua.load(source)==rt::Result::Ok);
+    const auto loaded=lua.load(source);
+    if(loaded!=rt::Result::Ok) std::cerr<<"Dino load result="<<unsigned(loaded)<<" peak="<<lua.memory().peak()<<" denials="<<lua.memory().denials()<<'\n';
+    assert(loaded==rt::Result::Ok);
     assert(lua.initialize(context)==rt::Result::Ok);
     compare(lua,native);
     assert(lua.render(graphics)==rt::Result::Ok);
@@ -92,5 +96,6 @@ int main(int argc,char** argv) {
     assert(lua.memory().used()==0);
   }
   assert(highest>0 && graphics.draws>0);
+  std::cout<<"Dino host VM peak: "<<lua.memory().peak()<<" bytes\n";
   std::cout<<"PASS Dino Dash: 120000 ticks across both worlds, records and session continuity; max score "<<highest<<"\n";
 }

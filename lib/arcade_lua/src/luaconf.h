@@ -556,6 +556,15 @@
 
 #define LUA_MAXUNSIGNED		ULLONG_MAX
 
+#elif defined(__GNUC__) && defined(__LONG_LONG_MAX__) /* }{ */
+/* ESP32 newlib can omit the C99 limit macros in C++ mode even though GCC
+** supports long long. Keep the same signed 64-bit ABI in C and C++. */
+#define LUA_INTEGER             long long
+#define LUA_INTEGER_FRMLEN      "ll"
+#define LUA_MAXINTEGER          __LONG_LONG_MAX__
+#define LUA_MININTEGER          (-LUA_MAXINTEGER - 1LL)
+#define LUA_MAXUNSIGNED         (2ULL * LUA_MAXINTEGER + 1ULL)
+
 #elif defined(LUA_USE_WINDOWS) /* }{ */
 /* in Windows, can use specific Windows types */
 
