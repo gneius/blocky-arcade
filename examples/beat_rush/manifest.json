@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "beat_rush",
+  "version": 1,
+  "api_version": 1,
+  "runtime": "lua",
+  "entry": "main.lua",
+  "worlds": [
+    {
+      "id": "classic",
+      "title": "Beat Rush",
+      "variant": 0,
+      "orientation": "portrait",
+      "controls": "rhythm"
+    }
+  ]
+}

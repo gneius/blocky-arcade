@@ -41,6 +41,7 @@ private:
   int module_=LUA_NOREF;
   bool healthy_=false, initialized_=false;
   IGraphics* graphics_=nullptr;
+  ControlProfile profile_=ControlProfile::ActionOnly;
   uint32_t drawWork_=0, drawCalls_=0;
   Result drawError_=Result::Ok;
 };

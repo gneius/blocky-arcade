@@ -7,6 +7,8 @@ lua="$root/lib/arcade_lua/src"
 for source in "$lua"/*.c; do
   "${CC:-cc}" -std=c99 -O2 -I"$lua" -c "$source" -o "$tmp/$(basename "$source" .c).o"
 done
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$root/include" "$root/test/native/rhythm_buttons_tests.cpp" -o "$tmp/rhythm_buttons"
+"$tmp/rhythm_buttons"
 for test in lua_vm_spike lua_game_runtime_tests; do
   "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
     "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/$test.cpp" "$tmp"/*.o -lm -o "$tmp/$test"
@@ -94,3 +96,9 @@ node "$root/test/native/portal_state_tests.js" "$tmp/portal.js"
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
   "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/brick_blaster_tests.cpp" "$tmp"/*.o -lm -o "$tmp/brick_blaster"
 "$tmp/brick_blaster" "$root/games/brick_blaster/main.lua"
+
+# Beat Rush runs in the actual production Lua adapter, including edge timing.
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/beat_rush_tests.cpp" "$tmp"/*.o -lm -o "$tmp/beat_rush"
+"$tmp/beat_rush" "$root/examples/beat_rush/main.lua"
+python3 "$root/tools/pack_game.py" "$root/examples/beat_rush/manifest.json" "$tmp/beat_rush.arcade"

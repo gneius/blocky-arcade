@@ -254,11 +254,13 @@ int LuaGameRuntime::draw(lua_State* L) {
 }
 Result LuaGameRuntime::initialize(const StartContext& context) {
   if(!validWorldId(context.world.id)||!validSession(context.previous)) return Result::InvalidArgument;
+  profile_=context.world.controls;
   Call c{this,Operation::Init}; c.start=&context;
   const Result r=invoke(c); initialized_=r==Result::Ok; return r;
 }
 Result LuaGameRuntime::input(Event event,uint8_t heldMask) {
-  if(!validHeldMask(heldMask)||static_cast<uint8_t>(event)>static_cast<uint8_t>(Event::SoftDrop)) return Result::InvalidArgument;
+  if(!validHeldMask(heldMask)||static_cast<uint8_t>(event)>static_cast<uint8_t>(Event::Buttons)||
+     (event==Event::Buttons&&profile_!=ControlProfile::Rhythm)) return Result::InvalidArgument;
   Call c{this,Operation::Input}; c.event=event; c.held=heldMask; return invoke(c);
 }
 Result LuaGameRuntime::tick() { Call c{this,Operation::Tick}; return invoke(c); }
@@ -270,6 +272,7 @@ Result LuaGameRuntime::snapshot(Snapshot& out) { Call c{this,Operation::Snapshot
 Result LuaGameRuntime::takeRecord(Record& out) { Call c{this,Operation::Record}; c.output=&out; return invoke(c); }
 Result LuaGameRuntime::exportSession(Session& out) { Call c{this,Operation::Session}; c.output=&out; return invoke(c); }
 void LuaGameRuntime::unload() noexcept {
+  profile_=ControlProfile::ActionOnly;
   graphics_=nullptr; healthy_=initialized_=false; module_=LUA_NOREF;
   drawError_=Result::Ok; vm_.close();
 }
