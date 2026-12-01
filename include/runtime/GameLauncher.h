@@ -3,7 +3,7 @@
 #include "GameCatalog.h"
 #include "PackageStore.h"
 #include "LuaGameRuntime.h"
-#include <Preferences.h>
+#include "PendingScores.h"
 
 namespace arcade::runtime {
 class GameLauncher {
@@ -17,6 +17,7 @@ public:
   bool tick();
   bool render(IGraphics& graphics);
   bool saveRecord();
+  void retryScores(uint32_t now);
   bool snapshot(Snapshot& out);
   void resetUserSessions();
   Result error() const { return error_; }
@@ -27,11 +28,12 @@ private:
   uint32_t readBest();
   PackageStore& store_;
   LuaGameRuntime& runtime_;
-  Preferences legacy_,user_;
+  PendingScores pending_;
   GameChoice choice_{};
   Session builtins_[GameCatalog::BuiltinPackages]{}, users_[PackageStore::Slots]{};
   uint32_t seeds_[GameCatalog::BuiltinPackages]{}, best_=0;
-  bool active_=false,legacyOpen_=false,userOpen_=false;
+  uint32_t lastScoreRetry_=0;
+  bool active_=false;
   Result error_=Result::Ok;
 };
 }

@@ -279,6 +279,7 @@ void setup() {
 }
 void loop() {
   uint32_t now=millis();
+  launcher.retryScores(now);
   topButton.poll(digitalRead(cfg::PinUpper)==LOW,now,cfg::DebounceMs);
   bottomButton.poll(digitalRead(cfg::PinLower)==LOW,now,cfg::DebounceMs);
   const bool upperEdge=topButton.press(),lowerEdge=bottomButton.press();

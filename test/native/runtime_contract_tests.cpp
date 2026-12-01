@@ -1,6 +1,7 @@
 #include "runtime/GameRuntime.h"
 #include "runtime/InstallContracts.h"
 #include "runtime/BoundedAllocator.h"
+#include "runtime/PendingScores.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -27,6 +28,24 @@ int main() {
   assert(validWorldId(maxId));
   memset(maxId,'a',sizeof(maxId)); assert(!validWorldId(maxId));
   Session s; assert(validSession(s)); s.size=MaxSessionBytes+1; assert(!validSession(s));
+
+  PendingScores pending;
+  assert(pending.remember("blockyarcade","b0",12));
+  assert(pending.remember("blockyarcade","b0",10));
+  assert(pending.remember("u_tap_target","tap_target",23));
+  const auto fail=[](const char*,const char*,uint32_t){return false;};
+  assert(!pending.flushOne(fail));
+  assert(pending.best("blockyarcade","b0")==12);
+  assert(pending.remember("blockyarcade","b0",15));
+  // Round-robin retry must not starve a second world after a write failure.
+  assert(pending.flushOne([](const char* n,const char* k,uint32_t score){
+    return std::strcmp(n,"u_tap_target")==0&&std::strcmp(k,"tap_target")==0&&score==23;
+  }));
+  assert(pending.best("u_tap_target","tap_target")==0);
+  assert(!pending.flush("blockyarcade","b0",fail));
+  assert(pending.best("blockyarcade","b0")==15);
+  assert(pending.flush("blockyarcade","b0",[](const char*,const char*,uint32_t n){return n==15;}));
+  assert(pending.best("blockyarcade","b0")==0);
 
   const auto header=BoundedAllocator::headerBytes();
   BoundedAllocator a(128+2*header);

@@ -1,6 +1,7 @@
 #ifdef ARCADE_LUA_ARCADE
 #include "runtime/GameLauncher.h"
 #include <Arduino.h>
+#include <Preferences.h>
 #include <esp_system.h>
 #include <algorithm>
 #include <cstring>
@@ -19,17 +20,27 @@ private:
   const uint8_t* data_;
   size_t remaining_;
 };
+void scoreNamespace(const GameChoice& choice,char (&name)[16]) {
+  if(choice.isBuiltin()) std::strcpy(name,"blockyarcade");
+  else snprintf(name,sizeof(name),"u_%s",choice.packageId);
+}
+bool writeScore(const char* name,const char* key,uint32_t value) {
+  Preferences prefs;
+  if(!prefs.begin(name,false)) return false;
+  const bool ok=prefs.getUInt(key,0)>=value||prefs.putUInt(key,value)==sizeof(uint32_t);
+  prefs.end(); return ok;
+}
 }
 void GameLauncher::begin() {
-  legacyOpen_=legacy_.begin("blockyarcade",false);
-  if(legacyOpen_) {
+  {
     Preferences old;
     if(old.begin("blocky-bird",true)) {
       for(unsigned i=0;i<2;++i) {
         char from[8],to[5];
         snprintf(from,sizeof(from),"best%u",i); snprintf(to,sizeof(to),"b%u",i);
         const auto score=old.getUInt(from,0);
-        if(score>legacy_.getUInt(to,0)) legacy_.putUInt(to,score);
+        if(score&&!writeScore("blockyarcade",to,score))
+          pending_.remember("blockyarcade",to,score);
       }
       old.end();
     }
@@ -45,14 +56,14 @@ void GameLauncher::resetUserSessions() {
   for(auto& item:users_) item=Session{};
 }
 uint32_t GameLauncher::readBest() {
-  if(choice_.isBuiltin()) return legacyOpen_?legacy_.getUInt(choice_.scoreKey,0):0;
-  char name[16]; snprintf(name,sizeof(name),"u_%s",choice_.packageId);
-  userOpen_=user_.begin(name,false);
-  return userOpen_?user_.getUInt(choice_.scoreKey,0):0;
+  char name[16]; scoreNamespace(choice_,name);
+  Preferences prefs;
+  uint32_t stored=0;
+  if(prefs.begin(name,true)) { stored=prefs.getUInt(choice_.scoreKey,0); prefs.end(); }
+  return std::max(stored,pending_.best(name,choice_.scoreKey));
 }
 void GameLauncher::close() {
   active_=false; runtime_.unload();
-  if(userOpen_) { user_.end(); userOpen_=false; }
 }
 bool GameLauncher::check(Result result) {
   if(result==Result::Ok) return true;
@@ -63,7 +74,7 @@ bool GameLauncher::check(Result result) {
   close(); return false;
 }
 bool GameLauncher::load(const GameChoice& choice) {
-  stop();
+  if(active_) return false; // caller stops before allocating the next framebuffer
   choice_=choice; error_=Result::Ok;
   if(!choice.worldId||!choice.packageId||!choice.scoreKey||
      (!choice.isBuiltin()&&choice.slot>=PackageStore::Slots)) return check(Result::InvalidArgument);
@@ -103,9 +114,11 @@ bool GameLauncher::load(const GameChoice& choice) {
   return true;
 }
 void GameLauncher::stop() {
-  if(active_&&saveRecord()&&active_) {
+  if(active_&&saveRecord()) {
     Session next{};
     if(runtime_.exportSession(next)==Result::Ok) session()=next;
+    char name[16]; scoreNamespace(choice_,name);
+    if(!pending_.flush(name,choice_.scoreKey,writeScore)) Serial.println("Score write pending");
   }
   close();
 }
@@ -118,11 +131,18 @@ bool GameLauncher::saveRecord() {
   Record record{};
   if(!check(runtime_.takeRecord(record))) return false;
   if(!record.dirty||record.best<=best_) return true;
+  char name[16]; scoreNamespace(choice_,name);
+  if(!pending_.remember(name,choice_.scoreKey,record.best)) {
+    Serial.println("Score retry buffer full");
+    return check(Result::IoError);
+  }
   best_=record.best;
-  if(choice_.isBuiltin()) {
-    if(legacyOpen_&&legacy_.putUInt(choice_.scoreKey,best_)!=sizeof(uint32_t)) Serial.println("Legacy score write failed");
-  } else if(userOpen_&&user_.putUInt(choice_.scoreKey,best_)!=sizeof(uint32_t)) Serial.println("User score write failed");
   return true;
+}
+void GameLauncher::retryScores(uint32_t now) {
+  if(uint32_t(now-lastScoreRetry_)<1000) return;
+  lastScoreRetry_=now;
+  if(!pending_.flushOne(writeScore)) Serial.println("Score write pending");
 }
 }
 #endif
