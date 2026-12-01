@@ -13,7 +13,7 @@ Deliver an actual binary `.arcade` package and its editable Lua source and JSON 
 
 - Use the user's existing requirements. Resolve the game concept, gameplay loop, orientation, two-button controls, art/theme, difficulty progression, score, failure/restart rules, and optional worlds. Ask only about decisions that materially change gameplay; otherwise select sensible defaults and report them.
 - Design for the original 240x135 landscape / 135x240 portrait T-Display. Favor readable pixel art, large obstacles/targets, short labels, a compact HUD and immediate feedback. Include a clear control hint on the READY screen and a retry hint on GAME OVER.
-- Choose a control profile from the actual host mapping, not an invented gesture. See `references/runtime-and-validation.md`. Preserve the host's one-second both-button menu gesture, idle/sleep behavior and button dispatch delays.
+- Choose a control profile from the actual host mapping, not an invented gesture. See `references/runtime-and-validation.md`. Preserve the host's reset-to-menu behavior, idle/sleep behavior and button dispatch delays.
 - For updates, inspect the existing manifest and source. Keep package and world IDs stable to preserve scores, and choose a positive version strictly greater than the installed version. If the installed version is unknown, state that it must be checked rather than promising the update will install. Do not overwrite built-ins.
 
 ## 2. Read the current repository contract

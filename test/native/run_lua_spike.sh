@@ -70,12 +70,16 @@ source = (root/"examples/tap_target/main.lua").read_bytes()
 manifest["version"] = 2
 (tmp/"v2.arcade").write_bytes(packer.build(manifest, source))
 (tmp/"invalid.arcade").write_bytes(packer.build(manifest, b"return +"))
+# Test-only: simulate a previously uploaded copy from before promotion.
+brick = json.loads((root/"games/brick_blaster/manifest.json").read_text())
+packer.RESERVED.remove("brick_blaster")
+(tmp/"old_brick.arcade").write_bytes(packer.build(brick, (root/"games/brick_blaster/main.lua").read_bytes()))
 PY
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -DARCADE_LUA_ARCADE \
   -I"$lua" -I"$root/include" -I"$root/test/native/fs_stubs" \
   "$root/src/runtime/PackageStore.cpp" "$root/src/runtime/LuaGameRuntime.cpp" \
   "$root/test/native/package_store_tests.cpp" "$tmp"/*.o -lm -lmbedcrypto -o "$tmp/package_store"
-"$tmp/package_store" "$tmp/flash" "$tmp/v1.arcade" "$tmp/v2.arcade" "$tmp/invalid.arcade"
+"$tmp/package_store" "$tmp/flash" "$tmp/v1.arcade" "$tmp/v2.arcade" "$tmp/invalid.arcade" "$tmp/old_brick.arcade"
 # Validate syntax of the exact JS embedded in the device portal.
 python3 - "$root" "$tmp" <<'PY'
 import pathlib, sys
@@ -85,3 +89,8 @@ html = (root/"include/runtime/PortalPage.h").read_text()
 PY
 node --check "$tmp/portal.js"
 node "$root/test/native/portal_state_tests.js" "$tmp/portal.js"
+
+# Exercise Brick Blaster against the vendored interpreter and production adapter.
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/brick_blaster_tests.cpp" "$tmp"/*.o -lm -o "$tmp/brick_blaster"
+"$tmp/brick_blaster" "$root/games/brick_blaster/main.lua"

@@ -1,7 +1,7 @@
 # Blocky Arcade Lua — install and test on the original LilyGo T-Display
 
-This is the test release in draft PR #8. Six Lua packages contain all eight
-original worlds. Audio and Bluetooth are intentionally absent. Wi-Fi is only
+The default Lua firmware ships seven packages and nine worlds: all eight
+original worlds plus Brick Blaster. Audio and Bluetooth are intentionally absent. Wi-Fi is only
 used during local installation, then shut down. The old C++ build remains a
 separate recovery/reference target, not a hidden fallback for Lua games.
 
@@ -14,13 +14,7 @@ esptool.py flash_id). If it is smaller than 16 MiB, do not use this partition
 configuration: adjust the storage/flash configuration first. Back up any
 existing flash contents you need. Do not run an erase-all command.
 
-From the draft PR branch in your checkout:
-
-    git fetch origin
-    git switch --track origin/design/rust-wasm-arcade
-
-If the branch already exists locally, switch to it and update from origin
-instead. Build with PlatformIO (the project pins Espressif32 6.10.0 and
+From an up-to-date master checkout, build with PlatformIO (the project pins Espressif32 6.10.0 and
 TFT_eSPI 2.5.43):
 
     pio run -e lua-arcade
@@ -37,7 +31,8 @@ The lilygo-t-display target is the original silent C++ reference build.
 Cold boot highlights Tower Foundry. Top cycles, bottom selects and starts;
 press reset to return to the menu. All eight original
 worlds remain in their original order. Bird/Dino/Tower are landscape;
-Tetris/Shooter/Racer are portrait. The existing game controls, high-score
+Tetris/Shooter/Racer/Brick Blaster are portrait. Brick Blaster uses top/bottom
+steering and automatic ball serve. The existing game controls, high-score
 keys, battery gauge, 30-second Oscar screensaver and 60-second inactivity
 sleep are retained. The normal screen uses the same 16-bit framebuffer,
 with the previous 8-bit fallback if allocation fails.
@@ -94,9 +89,16 @@ corruption; it is not a signature.
 
 To update a game, increase its manifest version, repack and upload. A previous
 verified generation is retained for rollback. Rollback restores that
-generation; Remove deletes the package but leaves its NVS scores. The
-six built-in packages cannot be overwritten or removed. Installed games
-are restricted to 16 packages, four worlds each.
+generation; **Delete** in Uploaded games deletes the package (both versions)
+but leaves its NVS scores. The seven built-in packages cannot be overwritten
+or deleted. On firmware upgrade, a verified old upload with a built-in ID
+is removed; Brick Blaster keeps its original package/world score identity.
+Duplicate uploaded IDs reconcile to the highest verified version (tie:
+lower slot). One previous version within a slot remains for rollback,
+not as a second playable game. Different IDs are independent games, even
+if their titles match. If cleanup fails, the library remains read-only
+until a restart retries cleanup. Installed games are restricted to 16
+packages, four worlds each.
 
 This is deliberate local developer mode: unsigned Lua packages from the
 owner, one WPA2-connected client, random session token, ten-minute maximum
@@ -108,13 +110,15 @@ error. The session is not intended as a public distribution service.
 ## 5. Physical acceptance checklist
 
 - [ ] Verify physical flash/PSRAM and boot the lua-arcade build.
-- [ ] Play all eight worlds; compare controls, HUD, collisions, difficulty,
+- [ ] Play all eight original worlds and Brick Blaster; compare controls, HUD, collisions, difficulty,
   animations and orientation to the C++ baseline. Test record preservation.
 - [ ] Check 30/60-second inactivity, wake-to-READY, Tetris two-button soft drop, and reset-to-menu behavior.
 - [ ] Test Wi-Fi session on laptop and iPhone: captive popup and direct URL,
   file picker, success/error messages, disconnect, re-entry.
 - [ ] Upload Tap Target, play, reboot, verify game and best score persist.
-- [ ] Upload a newer version, roll back, remove, then reinstall; verify scores.
+- [ ] Upload a newer version, roll back, delete, then reinstall; verify scores.
+- [ ] Upgrade with Brick Blaster already uploaded: one menu entry, old upload
+  reclaimed, same best score. Attempt to upload/delete its built-in ID.
 - [ ] Test a truncated/corrupt file, interrupted upload, duplicate version,
   invalid script and low-storage condition; existing games should remain.
 - [ ] Verify physical power interruption during upload/commit/remove and

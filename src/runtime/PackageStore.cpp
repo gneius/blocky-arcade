@@ -70,12 +70,12 @@ void PackageStore::path(char* out,uint8_t slot,uint8_t generation) {
 void PackageStore::tombstone(char* out,uint8_t slot) {
   snprintf(out,32,"/arcade/p%02u.del",unsigned(slot));
 }
-bool PackageStore::readPackage(const char* filename,package::Manifest& manifest) {
+bool PackageStore::readPackage(const char* filename,package::Manifest& manifest,bool allowReserved) {
   auto file=LittleFS.open(filename,"r");
   if(!file||file.isDirectory()) return false;
   uint8_t header[package::HeaderBytes];
   if(file.read(header,sizeof(header))!=sizeof(header)||
-     !package::decode(header,sizeof(header),file.size(),manifest)) return false;
+     !package::decode(header,sizeof(header),file.size(),manifest,allowReserved)) return false;
   Digest hash;
   if(!hash.start()||!hash.add(header,package::DigestOffset)||
      !hash.add(header+package::WorldsOffset,sizeof(header)-package::WorldsOffset)) return false;
@@ -109,17 +109,38 @@ bool PackageStore::begin() {
   for(uint8_t slot=0;slot<Slots;++slot) {
     char filename[32];
     tombstone(filename,slot);
-    if(committedDeletion(filename)) { clearSlot(slot); continue; }
+    if(committedDeletion(filename)) { if(!clearSlot(slot)) cleanupPending_=true; continue; }
     // An empty or incomplete marker is not a committed deletion.
     if(LittleFS.exists(filename)) LittleFS.remove(filename);
     for(uint8_t g=0;g<2;++g) {
       path(filename,slot,g);
       package::Manifest candidate{};
-      if(!readPackage(filename,candidate)) continue;
+      if(!readPackage(filename,candidate,true)) continue;
+      // A firmware promotion owns this ID now. Never expose or launch its
+      // older uploaded copy, even if reclaiming its flash space fails.
+      if(package::reserved(candidate.id)) {
+        if(!LittleFS.remove(filename)) cleanupPending_=true;
+        continue;
+      }
       auto& e=entries_[slot];
       if(!e.valid||candidate.version>e.manifest.version) e={candidate,g,true};
     }
   }
+  // Reconcile older catalogs containing the same package in separate slots.
+  // Highest verified version wins; ties prefer the lower numbered slot.
+  // If physical cleanup fails, keep the catalog unique but make mutations
+  // read-only until reboot so deleting a winner cannot resurrect a loser.
+  for(uint8_t i=0;i<Slots;++i) {
+    if(!entries_[i].valid) continue;
+    for(uint8_t j=i+1;j<Slots;++j) {
+      if(!entries_[j].valid||std::strcmp(entries_[i].manifest.id,entries_[j].manifest.id)!=0) continue;
+      const uint8_t loser=entries_[j].manifest.version>entries_[i].manifest.version?i:j;
+      entries_[loser]=Entry{};
+      if(!clearSlot(loser)) cleanupPending_=true;
+      if(loser==i) break;
+    }
+  }
+  if(cleanupPending_) error_="Game cleanup pending; restart before changing the library";
   return true;
 }
 bool PackageStore::initializeStorage() {
@@ -147,6 +168,7 @@ fs::File PackageStore::openSource(uint8_t slot) const {
 }
 bool PackageStore::beginUpload(size_t bytes) {
   if(!mounted_) return fail("Storage not initialized");
+  if(cleanupPending_) return fail("Game cleanup pending; restart before changing the library");
   if(upload_) return fail("Another upload is in progress");
   if(bytes<=package::HeaderBytes||bytes>package::MaxBytes) return fail("Invalid package size");
   if(bytes>freeBytes()) return fail("Not enough flash storage");
@@ -170,7 +192,8 @@ bool PackageStore::finish(IGameRuntime& validator) {
   if(!upload_||received_!=expected_) { abort(); return fail("Incomplete upload"); }
   upload_.flush(); upload_.close();
   package::Manifest manifest{};
-  if(!readPackage(Stage,manifest)) { abort(); return fail("Invalid manifest or SHA-256"); }
+  if(!readPackage(Stage,manifest,true)) { abort(); return fail("Invalid manifest or SHA-256"); }
+  if(package::reserved(manifest.id)) { abort(); return fail("Already built into firmware; cannot upload or replace"); }
   uint8_t slot=find(manifest.id);
   if(slot<Slots&&manifest.version<=entries_[slot].manifest.version) {
     abort(); return fail("Version must be newer than installed game");
@@ -205,7 +228,9 @@ bool PackageStore::finish(IGameRuntime& validator) {
   expected_=received_=0; error_=""; return true;
 }
 bool PackageStore::remove(const char* id) {
+  if(!id||package::reserved(id)) return fail("Built-in games cannot be changed");
   if(!mounted_||upload_) return fail("Storage busy");
+  if(cleanupPending_) return fail("Game cleanup pending; restart before changing the library");
   const uint8_t slot=find(id);
   if(slot==Slots) return fail("Game not found");
   char marker[32]; tombstone(marker,slot);
@@ -223,7 +248,9 @@ bool PackageStore::remove(const char* id) {
   error_=""; return true;
 }
 bool PackageStore::rollback(const char* id) {
+  if(!id||package::reserved(id)) return fail("Built-in games cannot be changed");
   if(!mounted_||upload_) return fail("Storage busy");
+  if(cleanupPending_) return fail("Game cleanup pending; restart before changing the library");
   const uint8_t slot=find(id);
   if(slot==Slots) return fail("Game not found");
   auto& e=entries_[slot];

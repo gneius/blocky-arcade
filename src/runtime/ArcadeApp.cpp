@@ -317,7 +317,7 @@ void setup() {
   if(screen==Screen::Normal) drawFrame();
   const uint32_t now=millis();
   idle.begin(now); guardUntil=now+cfg::InputGuardMs; reportedAt=now; clockReset(now);
-  Serial.println("BLOCKY ARCADE / LUA - eight built-in worlds + local Wi-Fi packages; no Bluetooth");
+  Serial.println("BLOCKY ARCADE / LUA - nine built-in worlds + local Wi-Fi packages; no Bluetooth");
 }
 void loop() {
   uint32_t now=millis();

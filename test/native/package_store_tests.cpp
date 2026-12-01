@@ -40,8 +40,8 @@ void play(PackageStore& store,LuaGameRuntime& lua,uint32_t expectedVersion){
 }
 }
 int main(int argc,char** argv){
-  assert(argc==5);
-  const auto v1=bytes(argv[2]),v2=bytes(argv[3]),invalid=bytes(argv[4]);
+  assert(argc==6);
+  const auto v1=bytes(argv[2]),v2=bytes(argv[3]),invalid=bytes(argv[4]),brick=bytes(argv[5]);
   LittleFS.setRoot(argv[1]);PackageStore store;LuaGameRuntime lua(96*1024);
   assert(!store.begin()&&!store.mounted());assert(store.initializeStorage());
   assert(!store.beginUpload(package::MaxBytes+1));
@@ -72,5 +72,39 @@ int main(int argc,char** argv){
   assert(recovery.remove("tap_target"));
   PackageStore final;assert(final.begin());
   assert(final.find("tap_target")==PackageStore::Slots);
+  // Old firmware could install Brick Blaster; the new firmware owns that
+  // package ID. Simulate files already present before the firmware upgrade.
+  auto writeFixture=[](const char* path,const std::vector<uint8_t>& data){
+    auto f=LittleFS.open(path,"w"); assert(f&&f.write(data.data(),data.size())==data.size()); f.close();
+  };
+  writeFixture("/arcade/p00a.arcade",brick);
+  writeFixture("/arcade/p00b.arcade",brick);
+  // Simulate duplicate slots, including an equal-version duplicate.
+  writeFixture("/arcade/p01a.arcade",v1);
+  writeFixture("/arcade/p02a.arcade",v2);
+  writeFixture("/arcade/p03a.arcade",v2);
+  PackageStore upgraded;assert(upgraded.begin());
+  assert(upgraded.find("brick_blaster")==PackageStore::Slots);
+  assert(!LittleFS.exists("/arcade/p00a.arcade")&&!LittleFS.exists("/arcade/p00b.arcade"));
+  assert(upgraded.find("tap_target")==2);play(upgraded,lua,2);
+  assert(!LittleFS.exists("/arcade/p01a.arcade")&&!LittleFS.exists("/arcade/p03a.arcade"));
+  assert(!install(upgraded,lua,brick));
+  assert(!upgraded.remove("brick_blaster")&&!upgraded.rollback("brick_blaster"));
+  assert(!install(upgraded,lua,v2));
+  assert(upgraded.remove("tap_target"));
+  // Failed duplicate cleanup must never show two entries or allow a delete
+  // that might resurrect a hidden copy on reboot.
+  writeFixture("/arcade/p01a.arcade",v1);
+  writeFixture("/arcade/p02a.arcade",v2);
+  LittleFS.failNextRemove=true;
+  PackageStore blocked;assert(blocked.begin());play(blocked,lua,2);
+  assert(blocked.find("tap_target")==2&&!blocked.entry(1).valid);
+  assert(!blocked.remove("tap_target")&&!blocked.beginUpload(v2.size()));
+  PackageStore cleaned;assert(cleaned.begin());play(cleaned,lua,2);
+  assert(!LittleFS.exists("/arcade/p01a.arcade"));
+  assert(cleaned.remove("tap_target"));
+  PackageStore empty;assert(empty.begin());
+  assert(empty.find("tap_target")==PackageStore::Slots);
+  std::cout<<"PASS built-in promotion, duplicate reconciliation and protected delete\n";
   std::cout<<"PASS streamed package install, SHA-256, syntax, duplicate version, failed commit, reboot, rollback, delete recovery, and playable new Lua game\n";
 }
