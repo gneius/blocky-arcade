@@ -4,6 +4,7 @@
 #include <esp_sleep.h>
 #include <driver/rtc_io.h>
 #include <esp_heap_caps.h>
+#include <qrcode.h>
 #include "Config.h"
 #include "Input.h"
 #include "ArcadeControls.h"
@@ -14,6 +15,7 @@
 #include "runtime/GameLauncher.h"
 #include "runtime/TftGraphics.h"
 #include "runtime/WifiPortal.h"
+#include "runtime/WifiQr.h"
 
 namespace {
 namespace rt=arcade::runtime;
@@ -79,6 +81,52 @@ void textScreen(const char* title,const char* line1,const char* line2,const char
   display.drawCentreString(line1,120,42,2);
   display.drawCentreString(line2,120,67,2);
   display.drawCentreString(line3,120,98,1);
+}
+
+bool wifiQrDrawn=false;
+void drawWifiQr(esp_qrcode_handle_t qr) {
+  const int modules=esp_qrcode_get_size(qr);
+  if(modules<=0 || modules>rt::WifiQrMaxModules) return;
+  const int scale=rt::WifiQrScale;
+  const int side=rt::wifiQrPixels(modules);
+  const int left=4,top=(cfg::H-side)/2;
+  display.fillRect(left,top,side,side,TFT_WHITE);
+  const int originX=left+rt::WifiQrQuietModules*scale;
+  const int originY=top+rt::WifiQrQuietModules*scale;
+  for(int y=0;y<modules;++y)
+    for(int x=0;x<modules;++x)
+      if(esp_qrcode_get_module(qr,x,y))
+        display.fillRect(originX+x*scale,originY+y*scale,scale,scale,TFT_BLACK);
+  wifiQrDrawn=true;
+}
+void wifiScreen() {
+  // The portal releases the sprite to leave RAM available for Wi-Fi and Lua.
+  display.setRotation(cfg::Rotation);
+  display.fillScreen(TFT_BLACK);
+  char payload[128];
+  wifiQrDrawn=false;
+  esp_qrcode_config_t config{drawWifiQr,4,ESP_QRCODE_ECC_MED};
+  const bool encoded=rt::wifiQrPayload(payload,sizeof(payload),portal.ssid(),portal.password()) &&
+                     esp_qrcode_generate(&config,payload)==ESP_OK && wifiQrDrawn;
+  if(!encoded) {
+    char pass[28]; snprintf(pass,sizeof(pass),"Password: %s",portal.password());
+    textScreen("INSTALL LUA GAMES",portal.ssid(),pass,"192.168.4.1  |  A/B: exit");
+    display.setTextColor(0xF7E0,TFT_BLACK);
+    display.drawCentreString("Unsigned packages / local session",120,116,1);
+    return;
+  }
+  display.setTextColor(0x67DB,TFT_BLACK);
+  display.drawString("SCAN TO JOIN",136,8,1);
+  display.setTextColor(TFT_WHITE,TFT_BLACK);
+  display.drawString(portal.ssid(),136,26,1);
+  display.drawString("Password:",136,43,1);
+  display.drawString(portal.password(),136,54,1);
+  display.drawString("Open browser:",136,76,1);
+  display.drawString("192.168.4.1",136,87,1);
+  display.setTextColor(0xF7E0,TFT_BLACK);
+  display.drawString("Unsigned games",136,100,1);
+  display.setTextColor(TFT_WHITE,TFT_BLACK);
+  display.drawString("A/B: exit",136,113,1);
 }
 void setModal(Screen next) {
   screen=next; modalWait=true; modalAt=millis();
@@ -156,11 +204,7 @@ void startPortal() {
   if(!portal.start()) {
     allocateFrame(false); errorScreen("Wi-Fi could not start"); return;
   }
-  char pass[28]; snprintf(pass,sizeof(pass),"Password: %s",portal.password());
-  textScreen("INSTALL LUA GAMES",portal.ssid(),pass,"192.168.4.1  |  A/B: exit");
-  // Explicit local developer mode. Wi-Fi never starts in ordinary gameplay.
-  display.setTextColor(0xF7E0,TFT_BLACK);
-  display.drawCentreString("Unsigned packages / local session",120,116,1);
+  wifiScreen();
   setModal(Screen::Portal);
   Serial.printf("Installer active: heap=%lu largest=%u\n",static_cast<unsigned long>(ESP.getFreeHeap()),
     unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT|MALLOC_CAP_INTERNAL)));

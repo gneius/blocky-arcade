@@ -2,6 +2,7 @@
 #include "runtime/InstallContracts.h"
 #include "runtime/BoundedAllocator.h"
 #include "runtime/PendingScores.h"
+#include "runtime/WifiQr.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -28,6 +29,16 @@ int main() {
   assert(validWorldId(maxId));
   memset(maxId,'a',sizeof(maxId)); assert(!validWorldId(maxId));
   Session s; assert(validSession(s)); s.size=MaxSessionBytes+1; assert(!validSession(s));
+
+  char wifiPayload[128];
+  assert(wifiQrPayload(wifiPayload,sizeof(wifiPayload),"Blocky-A1B2","123456789ABC"));
+  assert(std::strcmp(wifiPayload,"WIFI:T:WPA;S:Blocky-A1B2;P:123456789ABC;;")==0);
+  assert(wifiQrPayload(wifiPayload,sizeof(wifiPayload),"a;b:c","p\\q,\""));
+  assert(std::strcmp(wifiPayload,"WIFI:T:WPA;S:a\\;b\\:c;P:p\\\\q\\,\\\";;")==0);
+  char tooSmall[8];
+  assert(!wifiQrPayload(tooSmall,sizeof(tooSmall),"x","password") && tooSmall[0]=='\0');
+  assert(!wifiQrPayload(nullptr,0,"x","password"));
+  static_assert(wifiQrPixels(WifiQrMaxModules)<=135);
 
   PendingScores pending;
   assert(pending.remember("blockyarcade","b0",12));

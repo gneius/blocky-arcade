@@ -75,9 +75,10 @@ corruption; it is not a signature.
    game storage partition. Confirm with bottom only after checking physical
    flash capacity and backing up storage contents. Top cancels. No automatic
    format occurs. Firmware and NVS scores are separate partitions.
-3. The display shows a temporary Blocky-xxxx Wi-Fi network and a random
-   password. Connect your phone or laptop. There is no internet on this
-   hotspot; stay connected when prompted.
+3. The display shows a Wi-Fi QR code, the temporary Blocky-xxxx network, and
+   its password. Scan the code with your phone to join, or enter the shown
+   credentials manually. There is no internet on this hotspot; stay connected
+   when prompted. If QR generation fails, the manual credentials remain visible.
 4. A captive-portal popup may appear. If it does not, open Safari/Chrome
    and enter http://192.168.4.1/ directly. If a phone's captive mini-browser
    cannot open the file picker, use the full browser instead.
