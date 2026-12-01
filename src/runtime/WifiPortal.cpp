@@ -12,6 +12,16 @@ void randomHex(char* out,size_t count) {
   for(size_t i=0;i<count;++i) out[i]=hex[esp_random()&15u];
   out[count]=0;
 }
+void randomPassword(char* out,size_t count) {
+  // Eight mixed-case letters/digits retain roughly the entropy of 12 hex digits.
+  static constexpr char alphabet[]="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  for(size_t i=0;i<count;++i) {
+    uint32_t value;
+    do { value=esp_random()&63u; } while(value>=sizeof(alphabet)-1);
+    out[i]=alphabet[value];
+  }
+  out[count]=0;
+}
 bool parseLength(const String& text,size_t& out) {
   if(text.length()==0||text.length()>6) return false;
   size_t n=0;
@@ -75,7 +85,7 @@ bool WifiPortal::start() {
   WiFi.mode(WIFI_AP);
   char suffix[5]; randomHex(suffix,4);
   snprintf(ssid_,sizeof(ssid_),"Blocky-%s",suffix);
-  randomHex(password_,12);
+  randomPassword(password_,sizeof(password_)-1);
   const IPAddress address(192,168,4,1), mask(255,255,255,0);
   if(!WiFi.softAPConfig(address,address,mask)||!WiFi.softAP(ssid_,password_,1,false,1)) { WiFi.mode(WIFI_OFF); return false; }
   randomHex(token_,32);

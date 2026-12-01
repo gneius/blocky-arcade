@@ -120,7 +120,7 @@ void wifiScreen() {
   display.setTextColor(TFT_WHITE,TFT_BLACK);
   display.drawString(portal.ssid(),136,26,1);
   display.drawString("Password:",136,43,1);
-  display.drawString(portal.password(),136,54,1);
+  display.drawString(portal.password(),136,54,2);
   display.drawString("Open browser:",136,76,1);
   display.drawString("192.168.4.1",136,87,1);
   display.setTextColor(0xF7E0,TFT_BLACK);

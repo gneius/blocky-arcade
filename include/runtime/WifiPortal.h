@@ -31,7 +31,7 @@ private:
   WebServer server_;
   DNSServer dns_;
   uint32_t started_=0;
-  char ssid_[24]{},password_[13]{},token_[33]{};
+  char ssid_[24]{},password_[9]{},token_[33]{};
   bool running_=false,exit_=false,registered_=false,uploadStarted_=false,uploadEnded_=false,uploadOk_=false;
   const char* uploadError_="No package received";
 };
