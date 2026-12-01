@@ -120,7 +120,7 @@ local function panel()
         text(120,74,1,1,white,bg,"CLOCKWORK FOUNDRY")
         text(120,89,1,1,yellow,bg,"LOWER: DROP")
     end
-    text(120,103,1,1,white,bg,"HOLD BOTH 1s: MENU"); fill(24,112,192,2,trim)
+    text(120,103,1,1,white,bg,"RESET: MENU"); fill(24,112,192,2,trim)
 end
 local function render()
     background()

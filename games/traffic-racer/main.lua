@@ -164,7 +164,7 @@ local function render()
       text(67,114,1,1,0xEDF9EF,pane,'SCORE '..score..' BEST '..best)
       text(67,146,1,1,0x8DE9D6,pane,'A/B: RETRY')
     end
-    text(67,164,1,1,0xC6D9E6,pane,'HOLD BOTH: MENU')
+    text(67,164,1,1,0xC6D9E6,pane,'RESET: MENU')
   end
 end
 local function takeRecord()

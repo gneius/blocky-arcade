@@ -1,5 +1,13 @@
 # Blocky Arcade changelog
 
+
+## Upcoming — Two-button long press as a game action
+
+- Removed the one-second two-button menu chord; the selection menu now opens only on cold boot/reset, so the reset button returns to the boot menu.
+- Reassigned the two-button long press as a game action: holding both buttons in Tetris repeats soft drop, replacing the bottom-button hold.
+- Documented the held two-button chord in the game API (`GameRuntime.h` held mask) and the Lua game SDK (input events with held mask 3).
+- Updated native and Lua ready-screen hints and the chord/menu regression tests.
+
 ## Upcoming — Portrait Space Shooter and bouncing Oscar (PR)
 
 - Added Bluetooth Classic audio discovery, saved device and volume settings, and game sound effects.

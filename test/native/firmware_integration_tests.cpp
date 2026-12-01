@@ -177,26 +177,17 @@ int main(int argc,char** argv){
   tick(61230);
   assert(arcade_test_power_phase()==power::Phase::Screensaver);
   std::cout<<"PASS screensaver: bottom wakes without selecting and re-arms idle timer\n";
- }else if(scenario=="menucombo"){
+ }else if(scenario=="chordcancel"){
   pressBottom(1200); // Foundry playing
   assert(!arcade_test_menu_open());
   tick(1500,HIGH,LOW);tick(1535,HIGH,LOW); // pending single action
   tick(1555,LOW,LOW);tick(1590,LOW,LOW);  // combo before 60ms action deadline
   assert(arcade_test_chord_active());
-  tick(2589,LOW,LOW);
+  tick(2590,LOW,LOW); // long hold: no menu, current game keeps running
   assert(!arcade_test_menu_open()&&arcade_test_score()==0);
-  tick(2590,LOW,LOW); // held both for 1 second
-  assert(arcade_test_menu_open()&&arcade_test_score()==0);
-  assert(arcade_test_menu_cursor()==4);
-  tick(2610,HIGH,HIGH);tick(2650,HIGH,HIGH); // release to enable navigation
-  pressTop(2800); // -> Tetris
-  assert(arcade_test_menu_cursor()==5);
-  assert(arcade_test_selection()==4); // highlight never switches active game
-  pressBottom(3050); // select Tetris and start immediately
-  assert(arcade_test_selection()==5&&!arcade_test_menu_open());
-  assert(arcade_test_state()==game::State::Playing);
-  assert(arcade_test_score()==0&&arcade_test_portrait());
-  std::cout<<"PASS chord: 1s both, pending drop suppressed, current game frozen, top cycles, bottom selects\n";
+  tick(2610,HIGH,HIGH);tick(2650,HIGH,HIGH); // release; chord consumed
+  assert(!arcade_test_menu_open()&&arcade_test_state()==game::State::Playing);
+  std::cout<<"PASS chord: pending drop suppressed, long hold stays in-game, release consumed\n";
  }else if(scenario=="menuaction"){
   pressTop(1150); // Foundry -> Tetris
   assert(arcade_test_menu_cursor()==5);
@@ -231,20 +222,23 @@ int main(int argc,char** argv){
   tick(2100,LOW,LOW);tick(2135,LOW,LOW);
   tick(2270,HIGH,HIGH);tick(2305,HIGH,HIGH); // quick chord released -> rotate
   assert(arcade_test_tetris_rotation()==1);
-  tick(2400,HIGH,LOW);tick(2435,HIGH,LOW);
-  tick(2500,HIGH,LOW); // B right
+  tick(2400,LOW,LOW);tick(2435,LOW,LOW);
   int dropStart=arcade_test_tetris_piece_y();
-  tick(2790,HIGH,LOW); // B soft-drop after 350 ms
+  tick(2790,LOW,LOW); // chord held 350 ms -> soft drop
   assert(arcade_test_tetris_piece_y()>dropStart);
-  tick(2810,HIGH,HIGH);tick(2845,HIGH,HIGH);
-  tick(3000,LOW,LOW);tick(3035,LOW,LOW);
+  tick(2810,LOW,LOW);
+  tick(2880,LOW,LOW); // repeated chord soft drop
+  assert(arcade_test_tetris_piece_y()>dropStart);
+  const int rot=arcade_test_tetris_rotation();
+  tick(3000,HIGH,HIGH); // release after drops: consumed, no rotate
+  assert(arcade_test_tetris_rotation()==rot);
+  tick(3200,LOW,LOW);tick(3235,LOW,LOW);
   const int yBeforeChord=arcade_test_tetris_piece_y();
-  tick(3535,LOW,LOW); // 500 ms hold: cannot trigger a hard drop
-  assert(arcade_test_tetris_piece_y()==yBeforeChord);
-  tick(4035,LOW,LOW); // 1 second both -> game menu landscape
-  assert(arcade_test_menu_open()&&!arcade_test_portrait());
-  assert(arcade_test_menu_cursor()==5);
-  std::cout<<"PASS Tetris integration: portrait, left/right, rotate, soft drop, 1s menu, landscape restore\n";
+  tick(3735,LOW,LOW); // 500 ms chord hold: soft drops, never a menu
+  assert(arcade_test_tetris_piece_y()>yBeforeChord);
+  assert(!arcade_test_menu_open()&&arcade_test_portrait());
+  tick(3760,HIGH,HIGH);
+  std::cout<<"PASS Tetris integration: portrait, left/right, rotate, chord soft drop, no menu\n";
  }else if(scenario=="shooter"){
   pressTop(1150); // Foundry -> Tetris
   pressTop(1350); // Tetris -> Shooter, second page
@@ -270,10 +264,10 @@ int main(int argc,char** argv){
   tick(4340,HIGH,HIGH);tick(4375,HIGH,HIGH); // short chord: consumed, no turn
   assert(arcade_test_shooter_x()==before);
   tick(4500,LOW,LOW);tick(4535,LOW,LOW);
-  tick(5535,LOW,LOW);
-  assert(arcade_test_menu_open()&&!arcade_test_portrait());
-  assert(arcade_test_menu_cursor()==6);
-  std::cout<<"PASS shooter integration: portrait play, landscape menu, 2-way movement, auto-fire, 1s menu\n";
+  tick(5535,LOW,LOW); // long chord: no menu, shooter keeps playing in portrait
+  assert(!arcade_test_menu_open()&&arcade_test_portrait());
+  tick(5560,HIGH,HIGH);
+  std::cout<<"PASS shooter integration: portrait play, 2-way movement, auto-fire, chords consumed, no menu\n";
  }else if(scenario=="racing"){
   pressTop(1150); // Foundry -> Tetris
   pressTop(1350); // -> Shooter
@@ -291,11 +285,12 @@ int main(int argc,char** argv){
   tick(2850,LOW,LOW);tick(2885,LOW,LOW);
   tick(2970,HIGH,HIGH);tick(3005,HIGH,HIGH);
   assert(arcade_test_racing_lane()==2);
-  // Long simultaneous hold returns to the same landscape menu.
+  // A long simultaneous hold is consumed: no menu, no steering.
   tick(3200,LOW,LOW);tick(3235,LOW,LOW);tick(4235,LOW,LOW);
-  assert(arcade_test_menu_open()&&!arcade_test_portrait());
-  assert(arcade_test_menu_cursor()==7);
-  std::cout<<"PASS racing integration: portrait, left/right lane, short chord consumed, 1s menu\n";
+  assert(!arcade_test_menu_open()&&arcade_test_portrait());
+  assert(arcade_test_racing_lane()==2);
+  tick(4260,HIGH,HIGH);
+  std::cout<<"PASS racing integration: portrait, left/right lane, chords consumed, no menu\n";
  }else if(scenario=="menu_render"){
   // Render both pages; Foundry is the final entry on the first page.
   assert(game::MenuLayout::pageFor(arcade_test_menu_cursor())==0);

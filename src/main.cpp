@@ -324,9 +324,9 @@ void setup(){
  Serial.printf("BLOCKY ARCADE v6.10 6 games / 8 options + five-row menu + universal idle sleep, %dx%d rotation=%u\n",
                display.width(),display.height(),unsigned(cfg::Rotation));
  Serial.printf("UPPER MENU NEXT/WAKE=GPIO%d; LOWER ACTION/MENU SELECT=GPIO%d (active LOW)\n",cfg::PinUpper,cfg::PinLower);
- Serial.println("Bird/Dino/Tower use bottom action; Tetris/Shooter/Racing use both buttons; hold both 1 second for menu.");
+ Serial.println("Bird/Dino/Tower use bottom action; Tetris/Shooter/Racing use both buttons; reset returns to the boot menu.");
  Serial.println("1 Meadow, 2 Nether, 3 Badlands, 4 Moonbase, 5 Foundry, 6 Tetris, 7 Space Shooter, 8 Traffic Racer");
- Serial.println("TETRIS (portrait): top=left, bottom=right, short both=rotate, hold both 1s=menu");
+ Serial.println("TETRIS (portrait): top=left, bottom=right, short both=rotate, hold both=soft drop");
  Serial.println("SHOOTER (portrait): top=left, bottom=right (hold to move); automatic firing");
  Serial.println("RACING (portrait): top=left lane, bottom=right lane; car drives automatically");
  Serial.println("No button activity for 30s -> Oscar (including active games); 60s -> deep sleep.");
@@ -357,11 +357,6 @@ void loop(){
   const GameId game=currentGame();
   const control::Event event=controls.update(now,upperEdge,lowerEdge,upperDown,lowerDown,game==GameId::Tetris,game==GameId::Shooter,game==GameId::Racing);
   switch(event){
-   case control::Event::OpenMenu:
-    menuCursor=selection; // highlight currently active game, not a separate hidden world
-    Serial.printf("Game menu opened: option %u\n",unsigned(menuCursor+1));
-    drawFrame();
-    break;
    case control::Event::Next:
     menuCursor=uint8_t((menuCursor+1)%WorldCount);
     Serial.printf("Menu highlight %u/%u\n",unsigned(menuCursor+1),unsigned(WorldCount));
@@ -417,8 +412,9 @@ void loop(){
 
  batteryMonitor.update(now);
  if(controls.gameplayPaused()){
-  // Freeze live gameplay while the menu is open or a 1-second chord is pending.
-  // Reset the time accumulator so resuming does not teleport obstacles or the bird.
+  // Freeze live gameplay while the menu is open or input is consumed after a
+  // selection/chord. Reset the accumulator so resuming does not teleport
+  // obstacles or the bird.
   lastTick=micros();accumulator=0.0f;
   saveRecords();
   if(uint32_t(now-lastFrame)>=100){lastFrame=now;drawFrame();}

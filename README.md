@@ -12,16 +12,16 @@ A self-contained **PlatformIO C++ firmware source project** for the **original E
 
 On a cold power-on/reset, the **SELECT** menu appears with **Tower Stack — Foundry (option 5)** highlighted. The menu shows up to five entries per page (5 on page 1, 3 on page 2). Each row has a colored selection highlight.
 
-- **Open game menu at any time:** hold **both** buttons simultaneously for **1 full second**. Release them before navigating. Gameplay pauses while the chord is detected and the menu is open.
+- **Open game menu:** press the board's **reset** button (or power-cycle). The menu appears on every cold boot; there is no in-game chord menu. Deep-sleep wake skips the menu and restores the last game's READY screen.
 - **In the menu:** press **top** to cycle through the eight game options; press **bottom** to select. Selecting a game starts a fresh run. The next press is ignored until the buttons are released.
 - **Bird / Dino / Tower:** bottom button is the existing gameplay action (flap, jump / double jump, drop). Top alone remains a no-op.
-- **Tetris (portrait):** top = move left, bottom = move right. Short simultaneous press/release of both = rotate; **hold bottom** to soft-drop faster. Gravity is automatic. **Hold both for one full second to open the selection menu**; no hard-drop action is assigned.
+- **Tetris (portrait):** top = move left, bottom = move right. Short simultaneous press/release of both = rotate; **hold both buttons** to soft-drop faster (a held two-button chord is available to games as a game action). Gravity is automatic. No hard-drop action is assigned.
 - **Space Shooter (portrait):** top = move left, bottom = move right. Hold a button to continue moving. The ship **fires automatically**; no forward/backward movement or firing button.
 - **Traffic Racer (portrait):** top = steer one lane left, bottom = steer one lane right. Holding repeats steering slowly. **Driving is automatic**. Dodge traffic; no accelerator or forward/backward control.
 
 In the menu, top advances one option, automatically crossing between pages; bottom starts the highlighted game. The current game remains paused until selection. The footer shows the button mapping and a 1/2 or 2/2 page indicator.
 
-A 60 ms action dispatch window helps distinguish a single press from a both-button chord. Short two-button chords do not trigger unwanted actions outside Tetris. After deep-sleep wake, the board returns to the previously selected game's **READY** screen (not the interrupted live run).
+A 60 ms action dispatch window helps distinguish a single press from a both-button chord. Short two-button chords do not trigger unwanted actions outside Tetris. After deep-sleep wake, the board returns to the previously selected game's **READY** screen (not the interrupted live run). The selection menu is reachable only by reset/cold boot.
 
 | No. | Game | Environment | Orientation | High-score key |
 |---:|---|---|---|---|
@@ -45,7 +45,7 @@ Audio and Bluetooth are intentionally absent from the Lua migration release to r
 
 ## Oscar screensaver and deep sleep — universal inactivity
 
-**Idle means no physical button activity, regardless of the current game or screen.** Automatic shooting, falling blocks, traffic movement, background animations, elapsed gameplay, menu rendering and scores **never** reset the inactivity timer. Pressing *either* button (including top when it is a no-op in Bird/Dino/Tower) resets the timer. **Continuing to hold a button counts as activity**, preventing sleep during deliberate held steering or a menu chord.
+**Idle means no physical button activity, regardless of the current game or screen.** Automatic shooting, falling blocks, traffic movement, background animations, elapsed gameplay, menu rendering and scores **never** reset the inactivity timer. Pressing *either* button (including top when it is a no-op in Bird/Dino/Tower) resets the timer. **Continuing to hold a button counts as activity**, preventing sleep during deliberate held steering or a held two-button game action.
 
 | Time since the last button activity | Action |
 |---|---|

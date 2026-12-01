@@ -7,7 +7,7 @@ g++ "${flags[@]}" -DARCADE_NATIVE_TEST \
  "$root/src/StackGame.cpp" "$root/src/TetrisGame.cpp" "$root/src/ShooterGame.cpp" "$root/src/RacingGame.cpp" \
  "$root/test/native/game_tests.cpp" -o /tmp/blocky-arcade-v6-tests
 /tmp/blocky-arcade-v6-tests
-# Shared game/menu control policy, including top no-op and one-second chord.
+# Shared game/menu control policy, including top no-op and the two-button chord.
 g++ "${flags[@]}" "$root/test/native/menu_controls_tests.cpp" \
  -o /tmp/blocky-arcade-v64-menu-controls
 /tmp/blocky-arcade-v64-menu-controls
@@ -42,7 +42,7 @@ g++ "${flags[@]}" -DARCADE_NATIVE_TEST -I"$root/test/native/stubs" \
 /tmp/blocky-arcade-v64-firmware-integration active_shooter
 /tmp/blocky-arcade-v64-firmware-integration active_racing
 /tmp/blocky-arcade-v64-firmware-integration saverwake
-/tmp/blocky-arcade-v64-firmware-integration menucombo
+/tmp/blocky-arcade-v64-firmware-integration chordcancel
 /tmp/blocky-arcade-v64-firmware-integration menuaction
 /tmp/blocky-arcade-v64-firmware-integration menu_render
 /tmp/blocky-arcade-v64-firmware-integration tetris

@@ -24,14 +24,14 @@ Read the current source files listed in SKILL.md first. This reference describes
 
 ## Host input and Lua lifecycle
 
-| Profile | Top | Bottom | Short both-button chord |
-|---|---|---|---|
-| action_only | no action | Action | consumed |
-| tetris | Left | Right; hold for repeated SoftDrop | Rotate |
-| shooter | Left, repeats on hold | Right, repeats on hold | consumed |
-| racing | Left, slower repeat | Right, slower repeat | consumed |
+| Profile | Top | Bottom | Short both-button chord | Held both-button chord |
+|---|---|---|---|---|
+| action_only | no action | Action | consumed | consumed |
+| tetris | Left | Right | Rotate | repeated SoftDrop |
+| shooter | Left, repeats on hold | Right, repeats on hold | consumed | consumed |
+| racing | Left, slower repeat | Right, slower repeat | consumed | consumed |
 
-All profiles reserve a one-second both-button hold for the host menu. Single presses have a 60 ms dispatch window; shooter repeats at 42 ms and racing at 220 ms; tetris soft-drop begins at 350 ms with 90 ms repeat. Verify current constants in ArcadeControls.h. The host sends Action when a game is selected (not a physical lower tap); wake initializes READY without that event. No game-controlled sleep, menu or GPIO.
+Single presses have a 60 ms dispatch window; shooter repeats at 42 ms and racing at 220 ms; a held chord delivers game actions — tetris soft-drop begins at 350 ms with 90 ms repeat, with held mask 3. The host menu opens only on cold boot/reset; games cannot open it. Verify current constants in ArcadeControls.h. The host sends Action when a game is selected (not a physical lower tap); wake initializes READY without that event. No game-controlled sleep, menu or GPIO.
 
 Events: None=0, Action=1, Left=2, Right=3, Rotate=4, SoftDrop=5. Held bitmask: top=1, bottom=2. States: READY=0, PLAYING=1, DYING=2, GAME_OVER=3. Simulation step is 1/60 second. Input callbacks receive the held mask only on dispatched events, not on every tick. Do not rely on release callbacks.
 

@@ -15,6 +15,9 @@ enum class State : uint8_t { Ready=0, Playing=1, Dying=2, GameOver=3 };
 enum class Event : uint8_t { None=0, Action=1, Left=2, Right=3, Rotate=4, SoftDrop=5 };
 enum class Orientation : uint8_t { Landscape, Portrait };
 enum class ControlProfile : uint8_t { ActionOnly, Tetris, Shooter, Racing };
+// Held-button mask passed to input(). Single-button events carry one bit; a
+// held two-button chord can also drive game actions (Tetris soft drop) and
+// then carries both bits, e.g. UpperHeld|LowerHeld.
 inline constexpr uint8_t UpperHeld = 1, LowerHeld = 2;
 
 struct World {
