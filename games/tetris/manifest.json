@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "tetris",
+  "version": 1,
+  "api_version": 1,
+  "runtime": "lua",
+  "entry": "main.lua",
+  "worlds": [
+    {
+      "id": "classic_tetris",
+      "title": "Classic Tetris",
+      "variant": 0,
+      "orientation": "portrait",
+      "controls": "tetris",
+      "legacy_score_key": "tet"
+    }
+  ]
+}
