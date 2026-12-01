@@ -28,8 +28,8 @@ The lilygo-t-display target is the original silent C++ reference build.
 
 ## 2. Test the built-in games
 
-Cold boot highlights Tower Foundry. Top cycles, bottom selects and starts;
-press reset to return to the menu. All eight original
+Cold boot highlights option 1 (Bird Meadow) at the top of page 1. Top cycles,
+bottom selects and starts; press reset to return to the menu. All eight original
 worlds remain in their original order. Bird/Dino/Tower are landscape;
 Tetris/Shooter/Racer/Brick Blaster are portrait. Brick Blaster uses top/bottom
 steering and automatic ball serve. The existing game controls, high-score
