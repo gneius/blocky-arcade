@@ -40,7 +40,7 @@ void play(PackageStore& store,LuaGameRuntime& lua,uint32_t expectedVersion){
 }
 }
 int main(int argc,char** argv){
-  assert(argc==6);
+  assert(argc==10);
   const auto v1=bytes(argv[2]),v2=bytes(argv[3]),invalid=bytes(argv[4]),brick=bytes(argv[5]);
   LittleFS.setRoot(argv[1]);PackageStore store;LuaGameRuntime lua(96*1024);
   assert(!store.begin()&&!store.mounted());assert(store.initializeStorage());
@@ -105,6 +105,17 @@ int main(int argc,char** argv){
   assert(cleaned.remove("tap_target"));
   PackageStore empty;assert(empty.begin());
   assert(empty.find("tap_target")==PackageStore::Slots);
+  const char* promoted[]={"beat_rush","dragon_rider","penguin_post","power_flow"};
+  for(int i=0;i<4;++i) {
+    const auto prior=bytes(argv[6+i]);
+    writeFixture("/arcade/p00a.arcade",prior);
+    writeFixture("/arcade/p00b.arcade",prior);
+    PackageStore migrated;assert(migrated.begin());
+    assert(migrated.find(promoted[i])==PackageStore::Slots);
+    assert(!LittleFS.exists("/arcade/p00a.arcade")&&!LittleFS.exists("/arcade/p00b.arcade"));
+    assert(!install(migrated,lua,prior));
+    assert(!migrated.remove(promoted[i])&&!migrated.rollback(promoted[i]));
+  }
   std::cout<<"PASS built-in promotion, duplicate reconciliation and protected delete\n";
   std::cout<<"PASS streamed package install, SHA-256, syntax, duplicate version, failed commit, reboot, rollback, delete recovery, and playable new Lua game\n";
 }

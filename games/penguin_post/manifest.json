@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "id": "beat_rush",
+  "id": "penguin_post",
   "version": 1,
   "api_version": 1,
   "runtime": "lua",
@@ -8,10 +8,11 @@
   "worlds": [
     {
       "id": "classic",
-      "title": "Beat Rush",
+      "title": "Penguin Post",
       "variant": 0,
       "orientation": "portrait",
-      "controls": "rhythm"
+      "controls": "shooter",
+      "menu_accent": "#67CBFF"
     }
   ]
 }

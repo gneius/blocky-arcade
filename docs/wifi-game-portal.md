@@ -1,7 +1,7 @@
 # Blocky Arcade Lua — install and test on the original LilyGo T-Display
 
-The default Lua firmware ships seven packages and nine worlds: all eight
-original worlds plus Brick Blaster. Audio and Bluetooth are intentionally absent. Wi-Fi is only
+The default Lua firmware ships eleven packages and thirteen worlds: all eight original worlds plus Brick Blaster,
+Beat Rush, Dragon Rider, Penguin Post and Power & Flow. Audio and Bluetooth are intentionally absent. Wi-Fi is only
 used during local installation, then shut down. The old C++ build remains a
 separate recovery/reference target, not a hidden fallback for Lua games.
 
@@ -31,7 +31,7 @@ The lilygo-t-display target is the original silent C++ reference build.
 Cold boot highlights option 1 (Bird Meadow) at the top of page 1. Top cycles,
 bottom selects and starts; press reset to return to the menu. All eight original
 worlds remain in their original order. Bird/Dino/Tower are landscape;
-Tetris/Shooter/Racer/Brick Blaster are portrait. Brick Blaster uses top/bottom
+Tetris/Shooter/Racer/Brick Blaster, Beat Rush, Dragon Rider, Penguin Post and Power & Flow are portrait. Brick Blaster uses top/bottom
 steering and automatic ball serve. The existing game controls, high-score
 keys, battery gauge, 30-second Oscar screensaver and 60-second inactivity
 sleep are retained. The normal screen uses the same 16-bit framebuffer,
@@ -90,9 +90,9 @@ corruption; it is not a signature.
 To update a game, increase its manifest version, repack and upload. A previous
 verified generation is retained for rollback. Rollback restores that
 generation; **Delete** in Uploaded games deletes the package (both versions)
-but leaves its NVS scores. The seven built-in packages cannot be overwritten
+but leaves its NVS scores. The eleven built-in packages cannot be overwritten
 or deleted. On firmware upgrade, a verified old upload with a built-in ID
-is removed; Brick Blaster keeps its original package/world score identity.
+is removed; Promoted games keep their original package/world score identities.
 Duplicate uploaded IDs reconcile to the highest verified version (tie:
 lower slot). One previous version within a slot remains for rollback,
 not as a second playable game. Different IDs are independent games, even
@@ -110,7 +110,7 @@ error. The session is not intended as a public distribution service.
 ## 5. Physical acceptance checklist
 
 - [ ] Verify physical flash/PSRAM and boot the lua-arcade build.
-- [ ] Play all eight original worlds and Brick Blaster; compare controls, HUD, collisions, difficulty,
+- [ ] Play all thirteen built-in worlds; compare controls, HUD, collisions, difficulty,
   animations and orientation to the C++ baseline. Test record preservation.
 - [ ] Check 30/60-second inactivity, wake-to-READY, Tetris two-button soft drop, and reset-to-menu behavior.
 - [ ] Test Wi-Fi session on laptop and iPhone: captive popup and direct URL,
