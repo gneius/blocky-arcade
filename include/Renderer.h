@@ -8,6 +8,7 @@
 #include "RacingGame.h"
 #include "BatteryGauge.h"
 namespace game {
+struct MenuItem { const char* title; uint16_t accent; uint8_t icon; };
 class Renderer {
  public:
   explicit Renderer(TFT_eSprite& s):g(s){}
@@ -18,6 +19,8 @@ class Renderer {
   void shooter(const ShooterGame& s);
   void racing(const RacingGame& r);
   void selectionMenu(uint8_t cursor);
+  // pageItems contains at most five entries, beginning at cursor's page.
+  void selectionMenu(uint8_t cursor,uint8_t count,const MenuItem* pageItems);
   void setBattery(const battery::Status& status) { battery_ = status; }
  private:
   TFT_eSprite& g;

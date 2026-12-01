@@ -148,6 +148,8 @@ void menuGameIcon(TFT_eSprite& sprite, GameId type,int x,int y,uint16_t color){
    sprite.fillRect(x+5,y+5,6,4,col(0x192A40));
    sprite.fillRect(x,y+3,3,4,col(0xF6F1D5));
    sprite.fillRect(x+13,y+10,3,4,col(0xF6F1D5));break;
+  default:
+   sprite.drawRect(x+1,y+2,14,12,color); sprite.fillRect(x+4,y+7,8,2,color); sprite.fillRect(x+7,y+4,2,8,color); break;
  }
 }
 
@@ -832,8 +834,19 @@ void Renderer::selectionMenu(uint8_t cursor) {
    col(0x95ECB6), col(0xF781E6), col(0x74B7FF), col(0x53E3DB), col(0xFFD45B)
  };
  if(cursor>=MenuLayout::EntryCount) cursor=0;
- const uint8_t page=MenuLayout::pageFor(cursor);
  const uint8_t start=MenuLayout::firstOnPage(cursor);
+ MenuItem items[MenuLayout::PerPage]{};
+ for(uint8_t offset=0;offset<MenuLayout::PerPage&&start+offset<MenuLayout::EntryCount;++offset) {
+  const auto i=uint8_t(start+offset);
+  items[offset]={titles[i],accents[i],uint8_t(Worlds[i].game)};
+ }
+ selectionMenu(cursor,MenuLayout::EntryCount,items);
+}
+void Renderer::selectionMenu(uint8_t cursor,uint8_t count,const MenuItem* pageItems) {
+ if(!count||!pageItems||cursor>=count)return;
+ const uint8_t page=cursor/MenuLayout::PerPage;
+ const uint8_t start=page*MenuLayout::PerPage;
+ const uint8_t pages=uint8_t((count+MenuLayout::PerPage-1)/MenuLayout::PerPage);
  const uint16_t bg=col(0x101A2C), dark=col(0x0C1323), ink=col(0xE6F0F8);
  g.fillSprite(bg);
  // Branded navigation header; battery is visible on all menu pages.
@@ -846,33 +859,35 @@ void Renderer::selectionMenu(uint8_t cursor) {
  batteryIcon(dark,181);
  // Slim, continuous progress track with one illuminated half.
  g.fillRect(0,20,240,2,col(0x263B55));
- g.fillRect(page*120,20,120,2,col(0x52DCCF));
+ const int barStart=page*240/pages;
+ g.fillRect(barStart,20,(page+1)*240/pages-barStart,2,col(0x52DCCF));
  for(uint8_t offset=0;offset<MenuLayout::PerPage;++offset){
   const uint8_t i=uint8_t(start+offset);
-  if(i>=MenuLayout::EntryCount)break;
+  if(i>=count)break;
+  const auto& item=pageItems[offset];
   const int y=23+offset*18;
   const bool chosen=(i==cursor);
   const uint16_t fill=chosen?col(0x293A55):(offset&1?col(0x18263C):col(0x1B2B43));
   g.fillRect(4,y,232,18,fill);
   if(chosen){
-   g.drawRect(4,y,232,18,accents[i]);
-   g.fillRect(4,y,4,18,accents[i]);
+   g.drawRect(4,y,232,18,item.accent);
+   g.fillRect(4,y,4,18,item.accent);
    g.fillRect(6,y+1,1,16,col(0xFFFFFF));
    // Highlighted selection has a brighter lane and a visible action chevron.
    g.fillRect(212,y+2,18,14,col(0x344764));
-   g.fillRect(221,y+5,3,8,accents[i]);
-   g.fillRect(224,y+7,3,4,accents[i]);
+   g.fillRect(221,y+5,3,8,item.accent);
+   g.fillRect(224,y+7,3,4,item.accent);
   }else{
    g.fillRect(4,y,2,18,col(0x334A61));
    g.fillRect(225,y+7,5,3,col(0x475A74));
   }
   // Number + small family icon + oversized original pixel label.
-  const uint16_t digit=chosen?accents[i]:col(0x8EA5C2);
+  const uint16_t digit=chosen?item.accent:col(0x8EA5C2);
   g.setTextColor(digit,fill);
-  char number[3];snprintf(number,sizeof(number),"%u",unsigned(i+1));
+  char number[4];snprintf(number,sizeof(number),"%u",unsigned(i+1));
   g.drawString(number,10,y+5,1);
-  menuGameIcon(g,Worlds[i].game,25,y+1,accents[i]);
-  menuPixelText(g,titles[i],47,y+2,chosen?col(0xFFFFFF):ink);
+  menuGameIcon(g,static_cast<GameId>(item.icon),25,y+1,item.accent);
+  menuPixelText(g,item.title,47,y+2,chosen?col(0xFFFFFF):ink);
  }
  // Compact control hints, two page lights, unambiguous current-page number.
  g.fillRect(0,115,240,20,dark);
@@ -883,9 +898,9 @@ void Renderer::selectionMenu(uint8_t cursor) {
  g.fillRect(69,120,14,12,col(0xB07456));
  g.setTextColor(col(0xFFF7E6),col(0xB07456));g.drawCentreString("B",76,122,1);
  g.setTextColor(ink,dark);g.drawString("PLAY",89,122,1);
- for(uint8_t p=0;p<MenuLayout::PageCount;++p)
+ for(uint8_t p=0;pages<=4&&p<pages;++p)
   g.fillRect(172+p*12,124,7,5,p==page?col(0x5DE0D8):col(0x435A78));
- char pageText[8];snprintf(pageText,sizeof(pageText),"%u/%u",unsigned(page+1),unsigned(MenuLayout::PageCount));
+ char pageText[8];snprintf(pageText,sizeof(pageText),"%u/%u",unsigned(page+1),unsigned(pages));
  g.setTextColor(col(0xB7CDE4),dark);g.drawRightString(pageText,234,122,1);
 }
 
