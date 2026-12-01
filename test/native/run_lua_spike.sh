@@ -20,3 +20,8 @@ done
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
   "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/RacingGame.cpp" "$root/test/native/lua_racing_parity.cpp" "$tmp"/*.o -lm -o "$tmp/racing_parity"
 "$tmp/racing_parity" "$root/games/traffic-racer/main.lua"
+
+
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/BirdGame.cpp" "$root/test/native/lua_bird_parity.cpp" "$tmp"/*.o -lm -o "$tmp/bird_parity"
+"$tmp/bird_parity" "$root/games/blocky_bird/main.lua"

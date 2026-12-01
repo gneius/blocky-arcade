@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "blocky_bird",
+  "version": 1,
+  "api_version": 1,
+  "runtime": "lua",
+  "entry": "main.lua",
+  "worlds": [
+    {
+      "id": "bird_meadow",
+      "title": "Bird Meadow",
+      "variant": 0,
+      "orientation": "landscape",
+      "controls": "action_only",
+      "legacy_score_key": "b0"
+    },
+    {
+      "id": "bird_nether",
+      "title": "Bird Nether",
+      "variant": 1,
+      "orientation": "landscape",
+      "controls": "action_only",
+      "legacy_score_key": "b1"
+    }
+  ]
+}
