@@ -102,6 +102,11 @@ bool PackageStore::begin() {
   }
   return true;
 }
+bool PackageStore::initializeStorage() {
+  if(mounted_) return true;
+  if(!LittleFS.begin(true,"/littlefs",4,"storage")) return fail("Storage format failed");
+  return begin();
+}
 size_t PackageStore::freeBytes() const {
   if(!mounted_) return 0;
   const size_t total=LittleFS.totalBytes(),used=LittleFS.usedBytes();

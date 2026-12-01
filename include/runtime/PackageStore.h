@@ -26,6 +26,8 @@ public:
     bool valid=false;
   };
   bool begin();
+  // Call only after explicit physical confirmation that storage may be erased.
+  bool initializeStorage();
   bool mounted() const { return mounted_; }
   size_t freeBytes() const;
   const Entry& entry(uint8_t slot) const { return entries_[slot]; }

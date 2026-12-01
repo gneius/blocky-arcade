@@ -1,3 +1,4 @@
+#ifndef ARCADE_LUA_ARCADE
 #include <Arduino.h>
 #include <Preferences.h>
 #include <TFT_eSPI.h>
@@ -503,3 +504,5 @@ extern "C" int arcade_test_shooter_bullets(){int n=0;for(const auto& s:shooter.p
 extern "C" int arcade_test_racing_lane(){return racer.lane;}
 extern "C" int arcade_test_racing_traffic(){int n=0;for(const auto& c:racer.cars)if(c.active)++n;return n;}
 #endif
+
+#endif // ARCADE_LUA_ARCADE

@@ -1,6 +1,7 @@
 #ifdef ARCADE_LUA_ARCADE
 #include "runtime/GameLauncher.h"
 #include <Arduino.h>
+#include <esp_system.h>
 #include <algorithm>
 #include <cstring>
 #include <cstdio>

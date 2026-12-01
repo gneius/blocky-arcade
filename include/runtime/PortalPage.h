@@ -35,7 +35,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:12px;co
 <h1>Your game library.</h1><p>Upload Lua games directly to your arcade. No internet, app, or firmware update required.</p>
 <section class="card" aria-labelledby="upload-title"><h2 id="upload-title">Install a game</h2>
 <form id="form"><div class="drop" id="drop"><strong>Choose a Lua game package</strong><div class="file">.arcade · up to 32 KiB of Lua source</div>
-<input id="file" type="file" accept=".arcade,application/octet-stream" aria-label="Choose arcade package" required><div id="fileinfo" class="file"></div></div>
+<input id="file" type="file" accept=".arcade,application/octet-stream" aria-label="Choose arcade package"><div id="fileinfo" class="file"></div></div>
 <button class="primary" id="upload" disabled>Upload game</button></form>
 <progress id="progress" value="0" max="100" hidden aria-label="Upload progress"></progress>
 <div id="status" role="status" aria-live="polite">Connecting to arcade…</div></section>
