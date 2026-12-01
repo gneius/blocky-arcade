@@ -51,6 +51,8 @@ void WifiPortal::routes() {
   server_.on("/",HTTP_GET,[this]{
     if(!localHost()) { server_.sendHeader("Location","http://192.168.4.1/",true); server_.send(302,"text/plain","Open arcade"); return; }
     server_.sendHeader("Cache-Control","no-store");
+    server_.sendHeader("X-Frame-Options","DENY");
+    server_.sendHeader("X-Content-Type-Options","nosniff");
     server_.send_P(200,"text/html; charset=utf-8",PortalPage);
   });
   server_.on("/session",HTTP_GET,[this]{session();});
@@ -74,7 +76,8 @@ bool WifiPortal::start() {
   snprintf(ssid_,sizeof(ssid_),"Blocky-%s",suffix);
   randomHex(password_,12); randomHex(token_,32);
   WiFi.mode(WIFI_AP);
-  if(!WiFi.softAP(ssid_,password_,1,false,1)) { WiFi.mode(WIFI_OFF); return false; }
+  const IPAddress address(192,168,4,1), mask(255,255,255,0);
+  if(!WiFi.softAPConfig(address,address,mask)||!WiFi.softAP(ssid_,password_,1,false,1)) { WiFi.mode(WIFI_OFF); return false; }
   routes();
   dns_.start(53,"*",WiFi.softAPIP());
   server_.begin();
@@ -84,7 +87,7 @@ bool WifiPortal::start() {
 }
 void WifiPortal::stop() {
   if(!running_) return;
-  store_.abort(); resetUpload();
+  installer_.abort(); resetUpload();
   server_.stop(); dns_.stop();
   WiFi.softAPdisconnect(true); WiFi.mode(WIFI_OFF);
   running_=false; exit_=false; token_[0]=0; password_[0]=0;
@@ -99,11 +102,11 @@ void WifiPortal::session() {
   String json;
   json.reserve(2800);
   json="{\"token\":\""; json+=token_;
-  json+="\",\"mounted\":"; json+=store_.mounted()?"true":"false";
-  json+=",\"free\":"; json+=String(store_.freeBytes()); json+=",\"games\":[";
+  json+="\",\"mounted\":"; json+=catalog_.mounted()?"true":"false";
+  json+=",\"free\":"; json+=String(catalog_.freeBytes()); json+=",\"games\":[";
   bool first=true;
-  for(uint8_t slot=0;slot<PackageStore::Slots;++slot) {
-    const auto& e=store_.entry(slot);
+  for(uint8_t slot=0;slot<IInstalledCatalog::Slots;++slot) {
+    const auto& e=catalog_.entry(slot);
     if(!e.valid) continue;
     if(!first) json+=',';
     first=false;
@@ -122,39 +125,39 @@ void WifiPortal::receive() {
   const auto& part=server_.upload();
   switch(part.status) {
     case UPLOAD_FILE_START: {
-      if(uploadStarted_) { store_.abort(); uploadOk_=false; uploadError_="Only one package per request"; return; }
+      if(uploadStarted_) { installer_.abort(); uploadOk_=false; uploadError_="Only one package per request"; return; }
       uploadStarted_=true;
       if(!authorized()) { uploadError_="Session authorization required"; return; }
       size_t size=0;
       if(part.name!="package"||!parseLength(server_.header("X-Arcade-Length"),size)) { uploadError_="Invalid package length"; return; }
-      uploadOk_=store_.beginUpload(size); uploadError_=uploadOk_?"":store_.error(); break;
+      uploadOk_=installer_.beginUpload(size); uploadError_=uploadOk_?"":installer_.error(); break;
     }
     case UPLOAD_FILE_WRITE:
-      if(uploadOk_&&part.currentSize&&!store_.append(part.buf,part.currentSize)) {
-        uploadOk_=false; uploadError_=store_.error(); store_.abort();
+      if(uploadOk_&&part.currentSize&&!installer_.append(part.buf,part.currentSize)) {
+        uploadOk_=false; uploadError_=installer_.error(); installer_.abort();
       }
       break;
     case UPLOAD_FILE_END: uploadEnded_=true; break;
-    case UPLOAD_FILE_ABORTED: store_.abort(); resetUpload(); break;
+    case UPLOAD_FILE_ABORTED: installer_.abort(); resetUpload(); break;
     default: break;
   }
 }
 void WifiPortal::complete() {
-  if(!authorized()) { store_.abort(); resetUpload(); reply(403,"Session authorization required"); return; }
+  if(!authorized()) { installer_.abort(); resetUpload(); reply(403,"Session authorization required"); return; }
   if(!uploadStarted_||!uploadEnded_||!uploadOk_) {
-    const char* reason=uploadError_; store_.abort(); resetUpload();
+    const char* reason=uploadError_; installer_.abort(); resetUpload();
     reply(400,*reason?reason:"Incomplete upload"); return;
   }
-  const bool ok=store_.finish(validator_);
-  const char* message=ok?"Installed. Your game is ready in the arcade menu.":store_.error();
+  const bool ok=installer_.finish(validator_);
+  const char* message=ok?"Installed. Your game is ready in the arcade menu.":installer_.error();
   resetUpload(); reply(ok?200:400,message);
 }
 void WifiPortal::mutate(bool revert) {
   if(!authorized()) { reply(403,"Session authorization required"); return; }
   const String id=server_.arg("id");
   if(!validWorldId(id.c_str(),id.length())||id.length()>package::MaxPackageId) { reply(400,"Invalid package ID"); return; }
-  const bool ok=revert?store_.rollback(id.c_str()):store_.remove(id.c_str());
-  reply(ok?200:400,ok?(revert?"Previous version restored":"Game removed; records retained"):store_.error());
+  const bool ok=revert?installer_.rollback(id.c_str()):installer_.remove(id.c_str());
+  reply(ok?200:400,ok?(revert?"Previous version restored":"Game removed; records retained"):installer_.error());
 }
 }
 #endif

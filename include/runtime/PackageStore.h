@@ -1,7 +1,7 @@
 #pragma once
 #ifdef ARCADE_LUA_ARCADE
 #include "GameRuntime.h"
-#include "PackageFormat.h"
+#include "InstallContracts.h"
 #include <FS.h>
 
 namespace arcade::runtime {
@@ -17,29 +17,24 @@ private:
 
 // Flash transaction and catalog ownership. The HTTP server only supplies
 // sequential chunks; it cannot choose paths or execute games.
-class PackageStore {
+class PackageStore final : public IInstalledCatalog, public IPackageInstaller {
 public:
-  static constexpr uint8_t Slots=16;
-  struct Entry {
-    package::Manifest manifest{};
-    uint8_t generation=0;
-    bool valid=false;
-  };
+  using Entry=PackageEntry;
   bool begin();
   // Call only after explicit physical confirmation that storage may be erased.
   bool initializeStorage();
-  bool mounted() const { return mounted_; }
-  size_t freeBytes() const;
-  const Entry& entry(uint8_t slot) const { return entries_[slot]; }
+  bool mounted() const override { return mounted_; }
+  size_t freeBytes() const override;
+  const Entry& entry(uint8_t slot) const override { return entries_[slot]; }
   uint8_t find(const char* id) const;
   fs::File openSource(uint8_t slot) const;
-  bool beginUpload(size_t bytes);
-  bool append(const uint8_t* bytes,size_t count);
-  bool finish(IGameRuntime& validator);
-  void abort() noexcept;
-  bool remove(const char* id);
-  bool rollback(const char* id);
-  const char* error() const { return error_; }
+  bool beginUpload(size_t bytes) override;
+  bool append(const uint8_t* bytes,size_t count) override;
+  bool finish(IGameRuntime& validator) override;
+  void abort() noexcept override;
+  bool remove(const char* id) override;
+  bool rollback(const char* id) override;
+  const char* error() const override { return error_; }
 private:
   static constexpr const char* Stage="/arcade/stage.tmp";
   static void path(char* out,uint8_t slot,uint8_t generation);

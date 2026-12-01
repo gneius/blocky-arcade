@@ -1,13 +1,14 @@
 #pragma once
 #ifdef ARCADE_LUA_ARCADE
-#include "PackageStore.h"
+#include "InstallContracts.h"
 #include <WebServer.h>
 #include <DNSServer.h>
 
 namespace arcade::runtime {
 class WifiPortal {
 public:
-  WifiPortal(PackageStore& store,IGameRuntime& validator):store_(store),validator_(validator),server_(80){}
+  WifiPortal(IInstalledCatalog& catalog,IPackageInstaller& installer,IGameRuntime& validator)
+    :catalog_(catalog),installer_(installer),validator_(validator),server_(80){}
   bool start();
   void stop();
   bool poll(); // false when session expired or browser requested exit
@@ -24,7 +25,8 @@ private:
   void mutate(bool rollback);
   void reply(int code,const char* message);
   void resetUpload();
-  PackageStore& store_;
+  IInstalledCatalog& catalog_;
+  IPackageInstaller& installer_;
   IGameRuntime& validator_;
   WebServer server_;
   DNSServer dns_;

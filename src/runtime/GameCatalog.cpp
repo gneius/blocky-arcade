@@ -26,7 +26,7 @@ static_assert(sizeof(builtins)/sizeof(*builtins)==GameCatalog::BuiltinWorlds);
 }
 uint8_t GameCatalog::count() const {
   uint8_t count=BuiltinWorlds;
-  for(uint8_t i=0;i<PackageStore::Slots;++i) {
+  for(uint8_t i=0;i<IInstalledCatalog::Slots;++i) {
     const auto& e=store_.entry(i);
     if(e.valid) count+=e.manifest.count;
   }
@@ -35,7 +35,7 @@ uint8_t GameCatalog::count() const {
 bool GameCatalog::get(uint8_t index,GameChoice& choice) const {
   if(index<BuiltinWorlds) { choice=builtins[index]; return true; }
   index-=BuiltinWorlds;
-  for(uint8_t i=0;i<PackageStore::Slots;++i) {
+  for(uint8_t i=0;i<IInstalledCatalog::Slots;++i) {
     const auto& e=store_.entry(i);
     if(!e.valid) continue;
     if(index>=e.manifest.count) { index-=e.manifest.count; continue; }

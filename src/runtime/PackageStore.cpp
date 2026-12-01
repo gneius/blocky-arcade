@@ -136,7 +136,7 @@ bool PackageStore::beginUpload(size_t bytes) {
   return true;
 }
 bool PackageStore::append(const uint8_t* bytes,size_t count) {
-  if(!upload_||!bytes||!count||received_>expected_||count>expected_-received_) return fail("Invalid upload chunk");
+  if(!upload_||!bytes||!validChunk(received_,count,expected_)) return fail("Invalid upload chunk");
   if(upload_.write(bytes,count)!=count) return fail("Flash write failed");
   received_+=count; return true;
 }

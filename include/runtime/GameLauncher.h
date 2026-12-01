@@ -1,6 +1,7 @@
 #pragma once
 #ifdef ARCADE_LUA_ARCADE
 #include "GameCatalog.h"
+#include "PackageStore.h"
 #include "LuaGameRuntime.h"
 #include <Preferences.h>
 

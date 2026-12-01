@@ -3,6 +3,9 @@
 #include <stdlib.h>
 #include <limits>
 #include <new>
+#if defined(ARDUINO_ARCH_ESP32) && defined(ARCADE_LUA_ARCADE)
+#include <esp_heap_caps.h>
+#endif
 
 namespace arcade::runtime {
 // Lua-compatible allocator. Charge actual retained payload and our header,
@@ -45,6 +48,15 @@ public:
     const size_t total=sizeof(Header)+nsize;
     const size_t retained=used_-oldTotal;
     if (total>limit_-retained) { ++denials_; return nullptr; }
+#if defined(ARDUINO_ARCH_ESP32) && defined(ARCADE_LUA_ARCADE)
+    // Preserve internal heap for the display, firmware and radio. Charge the
+    // whole new block conservatively because realloc may temporarily copy it.
+    if(total>oldTotal) {
+      constexpr size_t reserve=20*1024;
+      const size_t freeHeap=heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
+      if(freeHeap<reserve||total>freeHeap-reserve) { ++denials_; return nullptr; }
+    }
+#endif
     auto* next=static_cast<Header*>(realloc(old,total));
     if (!next) {
       if (old && nsize<old->capacity) return ptr;

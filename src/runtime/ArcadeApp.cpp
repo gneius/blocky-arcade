@@ -31,9 +31,9 @@ game::Renderer renderer(framebuffer);
 rt::TftGraphics graphics(framebuffer);
 rt::PackageStore store;
 rt::GameCatalog catalog(store);
-rt::LuaGameRuntime runtime(64*1024); // provisional target quota, not host test quota
+rt::LuaGameRuntime runtime(80*1024); // cap only; allocation is lazy and preserves internal heap headroom
 rt::GameLauncher launcher(store,runtime);
-rt::WifiPortal portal(store,runtime);
+rt::WifiPortal portal(store,store,runtime);
 battery::Monitor batteryMonitor;
 power::IdlePower idle(cfg::ScreensaverAfterMs,cfg::DeepSleepAfterMs);
 control::ArcadeControls controls;
@@ -246,10 +246,10 @@ void report(uint32_t now) {
   if(uint32_t(now-reportedAt)<5000) return;
   rt::Snapshot snapshot{};
   if(launcher.active()&&!launcher.snapshot(snapshot)) { errorScreen("Game state failed"); return; }
-  Serial.printf("Lua FPS=%lu heap=%lu min=%lu largest=%u VM=%u peak=%u score=%lu\n",
+  Serial.printf("Lua FPS=%lu heap=%lu min=%lu largest=%u VM=%u peak=%u stackHWM=%u score=%lu\n",
     static_cast<unsigned long>(frames/5),static_cast<unsigned long>(ESP.getFreeHeap()),
     static_cast<unsigned long>(ESP.getMinFreeHeap()),unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT|MALLOC_CAP_INTERNAL)),
-    unsigned(runtime.memory().used()),unsigned(runtime.memory().peak()),static_cast<unsigned long>(snapshot.score));
+    unsigned(runtime.memory().used()),unsigned(runtime.memory().peak()),unsigned(uxTaskGetStackHighWaterMark(nullptr)),static_cast<unsigned long>(snapshot.score));
   frames=0; reportedAt=now;
 }
 }

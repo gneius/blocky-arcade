@@ -1,6 +1,6 @@
 #pragma once
 #ifdef ARCADE_LUA_ARCADE
-#include "PackageStore.h"
+#include "InstallContracts.h"
 namespace arcade::runtime {
 struct GameChoice {
   const char* packageId=nullptr;
@@ -20,12 +20,12 @@ struct GameChoice {
 class GameCatalog {
 public:
   static constexpr uint8_t BuiltinWorlds=8, BuiltinPackages=6;
-  explicit GameCatalog(const PackageStore& store):store_(store){}
+  explicit GameCatalog(const IInstalledCatalog& store):store_(store){}
   uint8_t count() const;
   bool get(uint8_t index,GameChoice& choice) const;
   uint8_t find(const char* packageId,const char* worldId) const;
 private:
-  const PackageStore& store_;
+  const IInstalledCatalog& store_;
 };
 }
 #endif
