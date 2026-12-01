@@ -10,7 +10,7 @@ A self-contained **PlatformIO C++ firmware source project** for the **original E
 
 ## Game selection and controls
 
-On a cold power-on/reset, the **SELECT** menu appears with **Tower Stack — Foundry (option 5)** highlighted. The menu shows up to five entries per page (5 on page 1, 3 on page 2). Each row has a colored selection highlight.
+On a cold power-on/reset, the **SELECT** menu appears with **Blocky Bird — Meadow (option 1)** highlighted at the top of page 1. The menu shows up to five entries per page (5 on page 1, 3 on page 2). Each row has a colored selection highlight.
 
 - **Open game menu:** press the board's **reset** button (or power-cycle). The menu appears on every cold boot; there is no in-game chord menu. Deep-sleep wake skips the menu and restores the last game's READY screen.
 - **In the menu:** press **top** to cycle through the eight game options; press **bottom** to select. Selecting a game starts a fresh run. The next press is ignored until the buttons are released.
@@ -36,7 +36,7 @@ A 60 ms action dispatch window helps distinguish a single press from a both-butt
 
 Tower Stack's earlier Solar Temple theme has been **removed**, and Zigzag remains removed. The original Bird and Dino physics have not been changed by this release. Each selectable world has its own record; old scores for removed themes are left untouched in NVS, not displayed.
 
-![Page 1: Bird/Dino and Tower Foundry](docs/menu_page_1_foundry.png)
+![Page 1: Bird/Dino highlighted on option 1, Tower Foundry](docs/menu_page_1_bird.png)
 ![Page 2: Tetris, Space Shooter and Traffic Racer](docs/menu_page_2_tetris.png)
 
 ## Audio

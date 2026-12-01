@@ -19,7 +19,7 @@
 
 namespace {
 namespace rt=arcade::runtime;
-constexpr uint8_t DefaultSelection=4, PageSize=5;
+constexpr uint8_t DefaultSelection=0, PageSize=5; // Cold boot highlights option 1 at the top of page 1.
 constexpr uint32_t SelectionMagic=0x4C554131; // LUA1
 struct SavedSelection {
   uint32_t magic=0;

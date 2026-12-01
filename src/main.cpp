@@ -35,8 +35,8 @@ static Preferences nvs;
 static battery::Monitor batteryMonitor;
 static power::IdlePower idle(cfg::ScreensaverAfterMs,cfg::DeepSleepAfterMs);
 static bool nvsAvailable=false;
-static uint8_t selection=4; // Default starting game: Tower Stack / Foundry.
-static uint8_t menuCursor=4; // Menu highlight never changes the active game.
+static uint8_t selection=0; // Cold boot defaults to the first game (Bird Meadow).
+static uint8_t menuCursor=0; // Boot menu opens at the top of page 1; it never changes the active game.
 static control::ArcadeControls controls;
 static uint32_t guardUntil=0;
 static uint32_t lastTick=0,lastFrame=0,reportedAt=0;
@@ -315,8 +315,8 @@ void setup(){
  shooter.seed(micros()^0x5389182Bu);
  racer.seed(micros()^0x9C8D217Bu);
  bird.ready();dino.ready();tower.ready();tetris.ready();shooter.ready();racer.ready();readySelection();
- // Cold boot opens the eight-item menu with Foundry highlighted. Deep-sleep
- // wake restores the previously selected game to its READY screen instead.
+ // Cold boot opens the eight-item menu with option 1 highlighted at the top
+ // of page 1. Deep-sleep wake restores the previously selected game instead.
  menuCursor=selection;
  controls.begin(!wokeFromTop,wokeFromTop);
  batteryMonitor.update(millis());
