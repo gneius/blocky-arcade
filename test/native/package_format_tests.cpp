@@ -30,5 +30,6 @@ int main() {
   header[18]=2; std::memcpy(w+p::WorldBytes,w,p::WorldBytes); assert(!valid());
   w[p::WorldBytes]='s'; assert(valid()&&m.count==2);
   std::memset(header+19,0,14); std::memcpy(header+19,"tower_stack",11); assert(!valid());
+  std::memset(header+19,0,14); std::memcpy(header+19,"brick_blaster",13); assert(!valid());
   std::cout<<"PASS package envelope: bounds, IDs, reserved names, variants, duplicate worlds, exact sizes\n";
 }

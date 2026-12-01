@@ -15,11 +15,12 @@ struct GameChoice {
   uint8_t builtin=255,slot=255;
   const uint8_t* start=nullptr;
   const uint8_t* end=nullptr;
-  bool isBuiltin() const { return builtin<6; }
+  bool legacyScores=false;
+  bool isBuiltin() const { return builtin!=255; }
 };
 class GameCatalog {
 public:
-  static constexpr uint8_t BuiltinWorlds=8, BuiltinPackages=6;
+  static constexpr uint8_t BuiltinWorlds=9, BuiltinPackages=7;
   explicit GameCatalog(const IInstalledCatalog& store):store_(store){}
   uint8_t count() const;
   bool get(uint8_t index,GameChoice& choice) const;

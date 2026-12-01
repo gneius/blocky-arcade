@@ -21,7 +21,7 @@ private:
   size_t remaining_;
 };
 void scoreNamespace(const GameChoice& choice,char (&name)[16]) {
-  if(choice.isBuiltin()) std::strcpy(name,"blockyarcade");
+  if(choice.legacyScores) std::strcpy(name,"blockyarcade");
   else snprintf(name,sizeof(name),"u_%s",choice.packageId);
 }
 bool writeScore(const char* name,const char* key,uint32_t value) {
@@ -78,7 +78,7 @@ bool GameLauncher::load(const GameChoice& choice) {
   if(active_) { error_=Result::InvalidState; return false; }
   choice_=choice; error_=Result::Ok;
   if(!choice.worldId||!choice.packageId||!choice.scoreKey||
-     (!choice.isBuiltin()&&choice.slot>=PackageStore::Slots)) return check(Result::InvalidArgument);
+     (choice.isBuiltin()?choice.builtin>=GameCatalog::BuiltinPackages:choice.slot>=PackageStore::Slots)) return check(Result::InvalidArgument);
   best_=readBest();
   Result loaded=Result::IoError;
   if(choice.isBuiltin()) {
@@ -102,10 +102,10 @@ bool GameLauncher::load(const GameChoice& choice) {
   context.world.variant=choice.variant;
   context.world.orientation=choice.orientation; context.world.controls=choice.controls;
   context.best=best_; context.previous=session();
-  context.seed=choice.isBuiltin()?seeds_[choice.builtin]:esp_random();
+  context.seed=choice.legacyScores?seeds_[choice.builtin]:esp_random();
   // The native cold boot called ready() once for each game before selection.
-  // Lazy priming reproduces that RNG/bag consumption without six live VMs.
-  if(choice.isBuiltin()&&context.previous.size==0) {
+  // Lazy priming reproduces that RNG/bag consumption without simultaneous live VMs.
+  if(choice.legacyScores&&context.previous.size==0) {
     if(!check(runtime_.initialize(context))||!check(runtime_.exportSession(context.previous))) return false;
   }
   if(!check(runtime_.initialize(context))) return false;

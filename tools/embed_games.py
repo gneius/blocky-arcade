@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 # Stable menu / seed / icon order. The remaining metadata lives in manifests.
-PACKAGES = ("blocky_bird", "dino_dash", "tower_stack", "tetris", "space_shooter", "traffic-racer")
+PACKAGES = ("blocky_bird", "dino_dash", "tower_stack", "tetris", "space_shooter", "traffic-racer", "brick_blaster")
 ORIENTATION = {"landscape": "Landscape", "portrait": "Portrait"}
 CONTROLS = {"action_only": "ActionOnly", "tetris": "Tetris", "shooter": "Shooter", "racing": "Racing"}
 
@@ -36,16 +36,18 @@ def generate(root, output):
             lines.append("  " + ",".join(f"0x{byte:02x}" for byte in data[offset:offset+24]) + ",")
         lines.append("};")
         for world in manifest["worlds"]:
-            key = world["legacy_score_key"]
-            if key in score_keys or not 0 < len(key) <= 15:
-                raise ValueError(f"Invalid or duplicate legacy score key: {key}")
-            score_keys.add(key)
+            legacy = "legacy_score_key" in world
+            key = world.get("legacy_score_key", world["id"])
+            if not 0 < len(key) <= 15 or (legacy and key in score_keys):
+                raise ValueError(f"Invalid or duplicate score key: {key}")
+            if legacy:
+                score_keys.add(key)
             title = world.get("menu_title", world["title"]).upper()
             fields = [
                 json.dumps(manifest["id"]), json.dumps(title), json.dumps(key), json.dumps(world["id"]),
                 str(world["variant"]), "Orientation::" + ORIENTATION[world["orientation"]],
                 "ControlProfile::" + CONTROLS[world["controls"]], str(index),
-                hex(rgb565(world["menu_accent"])), str(index), "255", name, f"{name}+sizeof({name})",
+                hex(rgb565(world["menu_accent"])), str(index), "255", name, f"{name}+sizeof({name})", "true" if legacy else "false",
             ]
             rows.append("  {" + ",".join(fields) + "},")
     lines.extend(["inline constexpr GameChoice builtins[] = {", *rows, "};",

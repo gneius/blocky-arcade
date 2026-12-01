@@ -8,7 +8,7 @@ namespace arcade::runtime {
 // Fixed capacity avoids unbounded allocation if storage remains unavailable.
 class PendingScores {
 public:
-  static constexpr size_t Capacity=72; // eight built-in + 16 * four user worlds
+  static constexpr size_t Capacity=73; // nine built-in + 16 * four user worlds
   bool remember(const char* name,const char* key,uint32_t score) {
     if(!name||!key||!score||!name[0]||!key[0]||
        std::strlen(name)>15||std::strlen(key)>15) return false;
