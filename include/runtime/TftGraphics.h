@@ -7,7 +7,7 @@ namespace arcade::runtime {
 class TftGraphics final : public IGraphics {
 public:
   explicit TftGraphics(TFT_eSprite& sprite):sprite_(sprite){}
-  void setBattery(const battery::Status& s) { battery_=s; }
+  void setBattery(const ::battery::Status& s) { battery_=s; }
   void battery(bool& available,uint8_t& percent) const override { available=battery_.available; percent=battery_.percent; }
   Result clear(Color c) override { sprite_.fillSprite(c); return Result::Ok; }
   Result fillRect(Rect r,Color c) override { sprite_.fillRect(r.x,r.y,r.w,r.h,c); return Result::Ok; }
@@ -18,6 +18,6 @@ public:
   Result text(int16_t x,int16_t y,uint8_t font,uint8_t alignment,Color fg,Color bg,const char* utf8,size_t length) override;
 private:
   TFT_eSprite& sprite_;
-  battery::Status battery_{};
+  ::battery::Status battery_{};
 };
 } // namespace arcade::runtime
