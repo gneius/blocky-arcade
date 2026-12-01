@@ -1,0 +1,3 @@
+Vendored from https://github.com/lua/lua/tree/v5.4.8. Selected source files are unmodified upstream Lua 5.4.8 (MIT license; full notice at end of src/lua.h). The standalone interpreter, OS, I/O, debug, package loader, coroutine and test library implementations are omitted. The arcade adapter exposes only explicitly allowed functions. Keep standard 64-bit integer/double configuration for exact uint32 score/seed round trips; provide explicit float32 rounding for native gameplay parity. Do not expose additional libraries merely because they exist in Lua.
+
+Local portability patch: luaconf.h accepts GCC's __LONG_LONG_MAX__ when newlib does not expose LLONG_MAX in C++ mode. Both C and C++ retain the same 64-bit integer/double ABI; no change to Lua semantics.

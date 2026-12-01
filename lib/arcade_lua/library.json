@@ -1,0 +1,16 @@
+{
+  "name": "ArcadeLua",
+  "version": "5.4.8",
+  "description": "Pinned upstream Lua C interpreter for the arcade",
+  "license": "MIT",
+  "headers": [
+    "lua.h",
+    "lauxlib.h",
+    "lualib.h"
+  ],
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": "src"
+  }
+}

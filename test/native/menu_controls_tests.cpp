@@ -11,7 +11,7 @@ static_assert(game::MenuLayout::pageFor(4)==0,"Foundry is item 5 on page 1");
 static_assert(game::MenuLayout::pageFor(5)==1,"Tetris starts page 2");
 static_assert(game::MenuLayout::firstOnPage(7)==5,"Racing shares page 2");
 static_assert(game::MenuLayout::entriesOnPage(4)==5,"Page 1 has five entries");
-static_assert(game::MenuLayout::entriesOnPage(5)==4,"Page 2 has four entries");
+static_assert(game::MenuLayout::entriesOnPage(5)==3,"Page 2 has three entries");
 int main(){
  ArcadeControls ui;
  ui.begin(true);

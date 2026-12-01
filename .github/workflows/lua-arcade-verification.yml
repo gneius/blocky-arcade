@@ -1,0 +1,51 @@
+name: Arcade Lua verification
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host digest dependency
+        run: sudo apt-get update && sudo apt-get install -y libmbedtls-dev
+      - name: Native firmware regressions
+        run: bash test/native/run.sh
+      - name: Vendored Lua runtime and game parity
+        run: bash test/native/run_lua_spike.sh
+  esp32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PlatformIO
+        run: python -m pip install platformio==6.1.18
+      - name: Compile original LilyGo T-Display firmware
+        run: pio run -e lilygo-t-display
+
+      - name: Compile Lua arcade with Wi-Fi portal
+        run: pio run -e lua-arcade
+
+      - name: Package sample game
+        run: |
+          mkdir -p test-bundle
+          python tools/pack_game.py examples/tap_target/manifest.json test-bundle/tap_target.arcade
+          cp .pio/build/lua-arcade/firmware.bin test-bundle/
+          cp .pio/build/lua-arcade/bootloader.bin test-bundle/
+          cp .pio/build/lua-arcade/partitions.bin test-bundle/
+          cp docs/wifi-game-portal.md test-bundle/TESTING.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lua-arcade-hardware-test
+          path: test-bundle/
+          retention-days: 14
+          if-no-files-found: error
