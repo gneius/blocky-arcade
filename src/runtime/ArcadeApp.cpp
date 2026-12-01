@@ -199,7 +199,7 @@ void deepSleep() {
   if(!cfg::DeepSleepEnabled||digitalRead(cfg::PinUpper)==LOW) return;
   const auto pin=static_cast<gpio_num_t>(cfg::PinUpper);
   if(esp_sleep_enable_ext0_wakeup(pin,0)!=ESP_OK) return;
-  launcher.stop(); rememberSelection();
+  launcher.stop(); launcher.flushScoresBeforeSleep(); rememberSelection();
   Serial.flush();
   display.writecommand(0x28); delay(15); display.writecommand(0x10);
   digitalWrite(cfg::PinBL,LOW);

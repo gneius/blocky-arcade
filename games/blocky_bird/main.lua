@@ -1,5 +1,5 @@
 -- Direct port of BirdGame.cpp and active Bird drawing routines in Renderer.cpp.
-local f,min,max=arcade.f32,math.min,math.max
+local f32,min,max=arcade.f32,math.min,math.max
 local READY,PLAYING,DYING,OVER=0,1,2,3
 local MASK,DEFAULT_SEED=0xffffffff,0xA17253
 local levels={
@@ -49,39 +49,39 @@ local function die()
 end
 local function tick(dt)
     if dt<=0 then return end
-    dt=min(dt,f(0.05)); elapsed=f(elapsed+dt)
-    if state==PLAYING then scroll=f(scroll+f(speed()*dt)) end
-    flash=max(0,f(flash-dt))
+    dt=min(dt,f32(0.05)); elapsed=f32(elapsed+dt)
+    if state==PLAYING then scroll=f32(scroll+f32(speed()*dt)) end
+    flash=max(0,f32(flash-dt))
     if state==READY then
-        y=f(69+f(f(2.4)*f(math.sin(f(elapsed*f(3.2)))))); return
+        y=f32(69+f32(f32(2.4)*f32(math.sin(f32(elapsed*f32(3.2)))))); return
     end
     if state==DYING then
-        dead_time=f(dead_time+dt); y=min(117,f(y+f(25*dt)))
-        if dead_time>=f(0.32) then state=OVER end
+        dead_time=f32(dead_time+dt); y=min(117,f32(y+f32(25*dt)))
+        if dead_time>=f32(0.32) then state=OVER end
         return
     end
     if state~=PLAYING then return end
-    velocity=min(180,f(velocity+f(390*dt))); y=f(y+f(velocity*dt))
-    local left,right,top,bottom=49.5,60.5,f(f(y-5.5)+1),f(f(y+5.5)-1)
+    velocity=min(180,f32(velocity+f32(390*dt))); y=f32(y+f32(velocity*dt))
+    local left,right,top,bottom=49.5,60.5,f32(f32(y-5.5)+1),f32(f32(y+5.5)-1)
     if top<=14 or bottom>=124 then die(); return end
     local v,furthest,any=speed(),-10000,false
     for i=1,5 do
         local p=pipes[i]
         if p.active then
-            p.x=f(p.x-f(v*dt))
-            local edge=f(p.x+level.width)
+            p.x=f32(p.x-f32(v*dt))
+            local edge=f32(p.x+level.width)
             if edge < -2 then p.active=false
             else
                 any=true; furthest=max(furthest,p.x)
                 local gap=p.opening>0 and p.opening or level.gap
                 local t=p.gap_y-gap//2
                 if right>p.x and left<edge and (top<t or bottom>t+gap) then die(); return end
-                if not p.scored and edge<left then p.scored=true; score=(score+1)&MASK; flash=f(0.38) end
+                if not p.scored and edge<left then p.scored=true; score=(score+1)&MASK; flash=f32(0.38) end
             end
         end
     end
     if not any then spawn(244)
-    elseif furthest<240-level.spacing then spawn(f(furthest+level.spacing)) end
+    elseif furthest<240-level.spacing then spawn(f32(furthest+level.spacing)) end
 end
 
 local function rgb(c) return (((c>>19)&31)<<11)|(((c>>10)&63)<<5)|((c>>3)&31) end
@@ -132,7 +132,7 @@ local function background()
             fill(x+27,48,5,75,0xF06928); fill(x+28,57,2,64,0xFFC150)
         end
         for i=0,20 do
-            fill((i*61+17-div(s,3))%240,20+(i*31+trunc(f(elapsed*17)))%98,2,2,i%2~=0 and 0xF0A34D or 0xAC3D36)
+            fill((i*61+17-div(s,3))%240,20+(i*31+trunc(f32(elapsed*17)))%98,2,2,i%2~=0 and 0xF0A34D or 0xAC3D36)
         end
     end
 end
@@ -163,7 +163,7 @@ local function pipe(x,gap_y,gap)
 end
 local function bird()
     local x,by=49,trunc(y)-5
-    local wing=velocity<0 or trunc(f(elapsed*9))%2==0
+    local wing=velocity<0 or trunc(f32(elapsed*9))%2==0
     fill(x+2,by+1,9,8,black); fill(x+4,by,6,2,black)
     fill(x+4,by+2,6,6,0xFBF9F0); fill(x+2,by+4,3,4,0xE3EFFF)
     fill(x+9,by+3,2,2,black); pixel(x+9,by+3,white)

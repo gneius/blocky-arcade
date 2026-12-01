@@ -38,6 +38,11 @@ public:
     }
     return true;
   }
+  template<class Write> bool flushAll(Write write) {
+    bool ok=true;
+    for(auto& e:entries_) if(e.score&&!persist(e,write)) ok=false;
+    return ok;
+  }
 private:
   struct Entry { char name[16]{},key[16]{}; uint32_t score=0; };
   static bool matches(const Entry& e,const char* name,const char* key) {

@@ -18,6 +18,7 @@ public:
   bool render(IGraphics& graphics);
   bool saveRecord();
   void retryScores(uint32_t now);
+  void flushScoresBeforeSleep();
   bool snapshot(Snapshot& out);
   void resetUserSessions();
   Result error() const { return error_; }

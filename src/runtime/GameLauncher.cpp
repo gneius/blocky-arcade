@@ -74,7 +74,8 @@ bool GameLauncher::check(Result result) {
   close(); return false;
 }
 bool GameLauncher::load(const GameChoice& choice) {
-  if(active_) return false; // caller stops before allocating the next framebuffer
+  // The caller stops before allocating the next framebuffer.
+  if(active_) { error_=Result::InvalidState; return false; }
   choice_=choice; error_=Result::Ok;
   if(!choice.worldId||!choice.packageId||!choice.scoreKey||
      (!choice.isBuiltin()&&choice.slot>=PackageStore::Slots)) return check(Result::InvalidArgument);
@@ -143,6 +144,9 @@ void GameLauncher::retryScores(uint32_t now) {
   if(uint32_t(now-lastScoreRetry_)<1000) return;
   lastScoreRetry_=now;
   if(!pending_.flushOne(writeScore)) Serial.println("Score write pending");
+}
+void GameLauncher::flushScoresBeforeSleep() {
+  if(!pending_.flushAll(writeScore)) Serial.println("Unpersisted scores may be lost during deep sleep");
 }
 }
 #endif

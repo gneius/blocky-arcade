@@ -27,3 +27,11 @@ Reviewed all initial implementation files and the native test runner. Fixed unbo
 Validated exact Git blob contents of the three runtime headers and runtime_contract_tests.cpp at commit 3da85a5d8ef0c685bb9d8d87aa1bd915f4686903 against local copies. Targeted tests passed using g++ C++17 -O2 -Wall -Wextra -Werror and separately using AddressSanitizer and UndefinedBehaviorSanitizer. The tests exercise identifier/chunk bounds, quota denials, realloc preservation, alignment, allocation accounting and repeated release.
 
 Remaining: full native regression suite, real Lua integration and sandbox, actual ESP32 toolchain and hardware profiling, all game ports and visual/behavioral parity, wireless installation, and final independent review. The allocator cap covers retained payload plus its own header, not system allocator metadata or temporary realloc peak; measure target overhead separately. No firmware behavior has been changed yet.
+
+## Follow-up independent review fixes
+
+- Deletion markers must contain the committed one-byte value. Failed marker writes and failed cleanup are covered by host recovery tests.
+- Pending NVS scores are retained by stable namespace/key in a fixed 72-entry RAM buffer. One record is retried per second, the current record is retried on game exit, and all remaining records are attempted before deep sleep. Power loss or persistent flash failure cannot guarantee durability; buffer exhaustion is reported explicitly. The extra static RAM (about 2.6 KiB) needs hardware measurement.
+- The portal keeps controls locked until post-upload refresh completes, handles aborted uploads, and receives package limits from the server. The embedded JS is exercised using a controlled network-response host test.
+- Built-in source and menu metadata are generated from the existing game manifests, with stable package order, legacy score keys, menu colors and labels verified by a host catalog test. The Lua ports keep standalone scripts and exact numerical behavior; the follow-up Lua edits are identifier-only.
+- This follow-up requires a fresh CI pass and the existing hardware acceptance checklist. It does not change the package wire format or restore audio.

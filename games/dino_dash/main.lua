@@ -1,5 +1,5 @@
 -- Direct port of DinoGame.cpp and its two active Renderer.cpp worlds.
-local f,min,max=arcade.f32,math.min,math.max
+local f32,min,max=arcade.f32,math.min,math.max
 local READY,PLAYING,DYING,OVER=0,1,2,3
 local IDLE,WARNING,FLYING,DONE=0,1,2,3
 local MASK,DEFAULT_SEED=0xffffffff,0xD103F5
@@ -23,7 +23,7 @@ local function reset()
     for i=1,5 do local r=rocks[i]; r.x,r.height,r.width,r.active,r.scored=0,15,17,false,false end
     threat.stage,threat.alien,threat.clock,threat.progress,threat.scored=IDLE,false,0,0,false
     threat.sx,threat.sy,threat.ex,threat.ey,threat.x,threat.y=224,21,55,117,224,21
-    threat.duration=f(2.85)
+    threat.duration=f32(2.85)
 end
 local function spawn(x)
     for i=1,5 do
@@ -43,8 +43,8 @@ local function die()
 end
 local function shot_position(u)
     u=max(0,min(1,u))
-    local x=f(threat.sx+f(f(threat.ex-threat.sx)*u))
-    local y=f(f(threat.sy+f(f(threat.ey-threat.sy)*u))-f(13*f(math.sin(f(f(3.14159265)*u)))))
+    local x=f32(threat.sx+f32(f32(threat.ex-threat.sx)*u))
+    local y=f32(f32(threat.sy+f32(f32(threat.ey-threat.sy)*u))-f32(13*f32(math.sin(f32(f32(3.14159265)*u)))))
     return x,y
 end
 local function create_threat()
@@ -52,54 +52,54 @@ local function create_threat()
     threat.alien,threat.stage,threat.clock,threat.progress,threat.scored=alien,WARNING,0,0,false
     threat.sx,threat.sy=alien and 218 or 224,alien and 32 or 21
     threat.ex,threat.ey=8+random()%112,117
-    threat.duration=f(alien and 2.55 or 2.85)
+    threat.duration=f32(alien and 2.55 or 2.85)
     threat.x,threat.y=threat.sx,threat.sy
 end
 local function update_threat(dt)
     if threat.stage~=WARNING and threat.stage~=FLYING then return end
-    threat.clock=f(threat.clock+dt)
+    threat.clock=f32(threat.clock+dt)
     if threat.stage==WARNING then
         if threat.clock>=1.25 then threat.stage,threat.clock=FLYING,0 end
         return
     end
-    threat.progress=min(1,f(threat.clock/threat.duration))
+    threat.progress=min(1,f32(threat.clock/threat.duration))
     threat.x,threat.y=shot_position(threat.progress)
     local hw,hh=threat.alien and 7 or 5,threat.alien and 3 or 5
-    if f(threat.x+hw)>36 and f(threat.x-hw)<54 and f(threat.y+hh)>f(feet-19) and f(threat.y-hh)<f(feet-1) then
+    if f32(threat.x+hw)>36 and f32(threat.x-hw)<54 and f32(threat.y+hh)>f32(feet-19) and f32(threat.y-hh)<f32(feet-1) then
         die(); return
     end
     if threat.progress>=1 then
         threat.stage=DONE
-        if not threat.scored then score=(score+2)&MASK; flash=f(0.4); threat.scored=true end
+        if not threat.scored then score=(score+2)&MASK; flash=f32(0.4); threat.scored=true end
     end
 end
 local function tick(dt)
     if dt<=0 then return end
-    dt=min(dt,f(0.05)); elapsed=f(elapsed+dt); flash=max(0,f(flash-dt))
-    if state==DYING then dead_time=f(dead_time+dt); if dead_time>=f(0.32) then state=OVER end; return end
+    dt=min(dt,f32(0.05)); elapsed=f32(elapsed+dt); flash=max(0,f32(flash-dt))
+    if state==DYING then dead_time=f32(dead_time+dt); if dead_time>=f32(0.32) then state=OVER end; return end
     if state~=PLAYING then return end
-    scroll=f(scroll+f(level.speed*dt))
+    scroll=f32(scroll+f32(level.speed*dt))
     local previous_feet,was_grounded=feet,grounded
     grounded=false
-    vy=min(215,f(vy+f(420*dt))); feet=f(feet+f(vy*dt))
+    vy=min(215,f32(vy+f32(420*dt))); feet=f32(feet+f32(vy*dt))
     if feet<37 then feet,vy=37,max(0,vy) end
     local farthest,any,landed=-10000,false,10000
     for i=1,5 do
         local r=rocks[i]
         if r.active then
-            r.x=f(r.x-f(level.speed*dt))
-            local edge=f(r.x+r.width)
+            r.x=f32(r.x-f32(level.speed*dt))
+            local edge=f32(r.x+r.width)
             if edge < -2 then r.active=false
             else
                 any=true; farthest=max(farthest,r.x)
                 local top=124-r.height
-                if 54>f(r.x+1) and 36<f(edge-1) then
+                if 54>f32(r.x+1) and 36<f32(edge-1) then
                     local above=previous_feet<=top+1.5
                     local down=vy>=0 and feet>=top-0.5
                     if above and down then landed=min(landed,top)
-                    elseif feet>top+1.5 and f(feet-19)<123 then die(); return end
+                    elseif feet>top+1.5 and f32(feet-19)<123 then die(); return end
                 end
-                if not r.scored and edge<36 then r.scored=true; score=(score+1)&MASK; flash=f(0.35) end
+                if not r.scored and edge<36 then r.scored=true; score=(score+1)&MASK; flash=f32(0.35) end
             end
         end
     end
@@ -107,13 +107,13 @@ local function tick(dt)
     elseif feet>=124 then feet,vy,grounded,jumps=124,0,true,0 end
     if was_grounded and not grounded and previous_feet<123 and jumps==0 then jumps=1 end
     if not any then spawn(245)
-    elseif farthest<240-level.spacing then spawn(f(farthest+level.spacing)) end
-    danger=f(danger-dt)
+    elseif farthest<240-level.spacing then spawn(f32(farthest+level.spacing)) end
+    danger=f32(danger-dt)
     if danger<=0 and (threat.stage==IDLE or threat.stage==DONE) then
         local nearby=false
-        for i=1,5 do local r=rocks[i]; if r.active and r.x<133 and f(r.x+r.width)>10 then nearby=true end end
-        if nearby then danger=f(0.38)
-        else create_threat(); danger=f((biome==0 and 8.5 or 7)+f((random()%350)*f(0.01))) end
+        for i=1,5 do local r=rocks[i]; if r.active and r.x<133 and f32(r.x+r.width)>10 then nearby=true end end
+        if nearby then danger=f32(0.38)
+        else create_threat(); danger=f32((biome==0 and 8.5 or 7)+f32((random()%350)*f32(0.01))) end
     end
     update_threat(dt)
 end
@@ -192,7 +192,7 @@ local function rock(x,h,w)
     end
 end
 local function dino()
-    local foot=state==READY and f(122.5+f(1.5*f(math.sin(f(elapsed*3.5))))) or feet
+    local foot=state==READY and f32(122.5+f32(1.5*f32(math.sin(f32(elapsed*3.5))))) or feet
     local x,y=34,trunc(foot)-21
     local body,light,shade=0x77CB5A,0xB8ED71,0x396E51
     fill(x+4,y+8,14,11,black); fill(x+10,y+1,10,15,black)
@@ -200,7 +200,7 @@ local function dino()
     fill(x+2,y+12,5,5,shade); fill(x,y+14,5,3,shade); fill(x+5,y+10,3,5,shade)
     fill(x+18,y+8,5,4,body); fill(x+18,y+11,5,2,black); fill(x+17,y+5,3,3,black)
     pixel(x+18,y+5,white); fill(x+12,y+15,3,2,shade)
-    if grounded and trunc(f(elapsed*11))%2==0 then
+    if grounded and trunc(f32(elapsed*11))%2==0 then
         fill(x+6,y+18,4,3,black); fill(x+15,y+16,4,5,shade)
     else fill(x+6,y+16,4,5,shade); fill(x+15,y+18,4,3,black) end
     if state==DYING then fill(x+17,y+5,3,3,0xEE544A); fill(x-3,y+1,3,3,yellow) end
@@ -213,13 +213,13 @@ local function draw_threat()
     local accent=threat.alien and 0xFB95BC or 0xFFC17D
     if threat.stage==WARNING then
         for i=0,24,2 do
-            local x,y=shot_position(f(i/24))
+            local x,y=shot_position(f32(i/24))
             fill(trunc(x)-1,trunc(y)-1,3,2,accent)
         end
-        fill(trunc(threat.ex)-6,121,12,3,trunc(f(elapsed*8))%2~=0 and accent or white)
+        fill(trunc(threat.ex)-6,121,12,3,trunc(f32(elapsed*8))%2~=0 and accent or white)
         text(trunc(threat.sx)-11,17,2,0,accent,0x182035,"!")
     else
-        local px,py=shot_position(max(0,f(threat.progress-f(0.045))))
+        local px,py=shot_position(max(0,f32(threat.progress-f32(0.045))))
         local x,y=trunc(threat.x),trunc(threat.y)
         px,py=trunc(px),trunc(py)
         if not threat.alien then

@@ -46,6 +46,13 @@ int main() {
   assert(pending.best("blockyarcade","b0")==15);
   assert(pending.flush("blockyarcade","b0",[](const char*,const char*,uint32_t n){return n==15;}));
   assert(pending.best("blockyarcade","b0")==0);
+  assert(pending.remember("blockyarcade","b1",7));
+  assert(pending.remember("u_demo","world1",9));
+  assert(!pending.flushAll([](const char*,const char*,uint32_t score){return score==7;}));
+  assert(pending.best("blockyarcade","b1")==0);
+  assert(pending.best("u_demo","world1")==9);
+  assert(pending.flushAll([](const char*,const char*,uint32_t){return true;}));
+  assert(pending.best("u_demo","world1")==0);
 
   const auto header=BoundedAllocator::headerBytes();
   BoundedAllocator a(128+2*header);
