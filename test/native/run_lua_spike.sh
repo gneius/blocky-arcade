@@ -30,3 +30,7 @@ done
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
   "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/DinoGame.cpp" "$root/test/native/lua_dino_parity.cpp" "$tmp"/*.o -lm -o "$tmp/dino_parity"
 "$tmp/dino_parity" "$root/games/dino_dash/main.lua"
+
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/TetrisGame.cpp" "$root/test/native/lua_tetris_parity.cpp" "$tmp"/*.o -lm -o "$tmp/tetris_parity"
+"$tmp/tetris_parity" "$root/games/tetris/main.lua"
