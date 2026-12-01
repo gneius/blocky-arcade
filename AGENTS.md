@@ -20,3 +20,7 @@
 - Build with `pio run -e lilygo-t-display`. Native regression tests are in `test/native/run.sh`; use a compatible Bash and C++ compiler.
 - When the user asks to update firmware, identify the connected serial port with `pio device list`, build and upload using `pio run -e lilygo-t-display -t upload --upload-port <port>`, and report whether flash verification succeeded. Do not assume a previous COM port is still the correct device; check the board and configured flash size if uncertain.
 - A successful upload is not proof of correct display, controls, Bluetooth pairing, or audio playback. Report hardware limitations rather than claiming unobserved behavior.
+
+## Standalone Lua games
+
+- For new or updated independently uploadable Lua games, use the [create-arcade-game skill](.agents/skills/create-arcade-game/SKILL.md). It covers design, SDK compatibility, game-specific tests, canonical packaging, and delivery. Do not modify firmware or built-in games for a standalone package.
