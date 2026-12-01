@@ -89,3 +89,8 @@ html = (root/"include/runtime/PortalPage.h").read_text()
 PY
 node --check "$tmp/portal.js"
 node "$root/test/native/portal_state_tests.js" "$tmp/portal.js"
+
+# Exercise Brick Blaster against the vendored interpreter and production adapter.
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/brick_blaster_tests.cpp" "$tmp"/*.o -lm -o "$tmp/brick_blaster"
+"$tmp/brick_blaster" "$root/games/brick_blaster/main.lua"
