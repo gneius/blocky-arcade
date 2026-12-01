@@ -21,16 +21,6 @@ enum class ControlProfile : uint8_t { ActionOnly, Tetris, Shooter, Racing, Rhyth
 // then carries both bits, e.g. UpperHeld|LowerHeld.
 inline constexpr uint8_t UpperHeld = 1, LowerHeld = 2;
 
-// Optional, nonblocking, monophonic tone sink. The host owns all hardware.
-// stop() must be safe and idempotent. No script-selectable pin or volume.
-class IToneOutput {
-public:
-  virtual ~IToneOutput() = default;
-  virtual bool available() const noexcept = 0;
-  virtual bool play(uint16_t hz, uint16_t ms) noexcept = 0;
-  virtual void stop() noexcept = 0;
-};
-
 struct World {
   char id[MaxWorldId+1]{};
   uint8_t variant=0;

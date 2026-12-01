@@ -75,23 +75,6 @@ int LuaGameRuntime::battery(lua_State* L) {
   self->graphics_->battery(available,percent);
   lua_pushboolean(L,available); lua_pushinteger(L,percent>100?100:percent); return 2;
 }
-int LuaGameRuntime::audioAvailable(lua_State* L) {
-  auto* self=static_cast<LuaGameRuntime*>(lua_touserdata(L,lua_upvalueindex(1)));
-  lua_pushboolean(L,self->initialized_&&self->audio_&&self->audio_->available());
-  return 1;
-}
-int LuaGameRuntime::tone(lua_State* L) {
-  auto* self=static_cast<LuaGameRuntime*>(lua_touserdata(L,lua_upvalueindex(1)));
-  if(!self->soundAllowed_) return luaL_error(L,"tone outside input or tick");
-  const auto hz=uint16_t(integer(L,1,100,4000));
-  const auto ms=uint16_t(integer(L,2,10,120));
-  bool played=false;
-  if(!self->toneCooldown_&&self->audio_&&self->audio_->available()) {
-    self->toneCooldown_=3; // at most 20 new tones/sec; monophonic
-    played=self->audio_->play(hz,ms);
-  }
-  lua_pushboolean(L,played); return 1;
-}
 int LuaGameRuntime::sandbox(lua_State* L) {
   auto* self=static_cast<LuaGameRuntime*>(lua_touserdata(L,1));
   // Copy only allowed base functions into a new global environment.
@@ -134,8 +117,6 @@ int LuaGameRuntime::sandbox(lua_State* L) {
   }
   lua_pushcfunction(L,float32); lua_setfield(L,-2,"f32");
   lua_pushlightuserdata(L,self); lua_pushcclosure(L,battery,1); lua_setfield(L,-2,"battery");
-  lua_pushlightuserdata(L,self); lua_pushcclosure(L,tone,1); lua_setfield(L,-2,"tone");
-  lua_pushlightuserdata(L,self); lua_pushcclosure(L,audioAvailable,1); lua_setfield(L,-2,"audio_available");
   lua_setglobal(L,"arcade");
   return 0;
 }
@@ -180,11 +161,10 @@ Result LuaGameRuntime::invoke(Call& call) {
   if(!healthy_||(!initialized_&&call.op!=Operation::Init)) return Result::InvalidState;
   auto* L=vm_.state();
   drawError_=Result::Ok;
-  soundAllowed_=call.op==Operation::Input||call.op==Operation::Tick;
   lua_pushcfunction(L,dispatch); lua_pushlightuserdata(L,&call);
   const Result result=status(vm_.call(1,0,InstructionBudget));
-  lua_settop(L,0); soundAllowed_=false;
-  if(result!=Result::Ok) { healthy_=false; if(audio_) audio_->stop(); }
+  lua_settop(L,0);
+  if(result!=Result::Ok) healthy_=false;
   return result;
 }
 int LuaGameRuntime::dispatch(lua_State* L) {
@@ -274,8 +254,7 @@ int LuaGameRuntime::draw(lua_State* L) {
 }
 Result LuaGameRuntime::initialize(const StartContext& context) {
   if(!validWorldId(context.world.id)||!validSession(context.previous)) return Result::InvalidArgument;
-  if(audio_) audio_->stop();
-  toneCooldown_=0; profile_=context.world.controls;
+  profile_=context.world.controls;
   Call c{this,Operation::Init}; c.start=&context;
   const Result r=invoke(c); initialized_=r==Result::Ok; return r;
 }
@@ -284,7 +263,7 @@ Result LuaGameRuntime::input(Event event,uint8_t heldMask) {
      (event==Event::Buttons&&profile_!=ControlProfile::Rhythm)) return Result::InvalidArgument;
   Call c{this,Operation::Input}; c.event=event; c.held=heldMask; return invoke(c);
 }
-Result LuaGameRuntime::tick() { if(toneCooldown_) --toneCooldown_; Call c{this,Operation::Tick}; return invoke(c); }
+Result LuaGameRuntime::tick() { Call c{this,Operation::Tick}; return invoke(c); }
 Result LuaGameRuntime::render(IGraphics& graphics) {
   graphics_=&graphics; drawWork_=drawCalls_=0;
   Call c{this,Operation::Render}; const auto r=invoke(c); graphics_=nullptr; return r;
@@ -293,8 +272,7 @@ Result LuaGameRuntime::snapshot(Snapshot& out) { Call c{this,Operation::Snapshot
 Result LuaGameRuntime::takeRecord(Record& out) { Call c{this,Operation::Record}; c.output=&out; return invoke(c); }
 Result LuaGameRuntime::exportSession(Session& out) { Call c{this,Operation::Session}; c.output=&out; return invoke(c); }
 void LuaGameRuntime::unload() noexcept {
-  if(audio_) audio_->stop();
-  toneCooldown_=0; soundAllowed_=false; profile_=ControlProfile::ActionOnly;
+  profile_=ControlProfile::ActionOnly;
   graphics_=nullptr; healthy_=initialized_=false; module_=LUA_NOREF;
   drawError_=Result::Ok; vm_.close();
 }
