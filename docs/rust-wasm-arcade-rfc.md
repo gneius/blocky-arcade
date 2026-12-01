@@ -1,6 +1,6 @@
 # RFC: Lua arcade runtime and wireless installable games
 
-Status: draft implementation in progress; supersedes the Rust/WebAssembly-first proposal in PR #8. Hardware verification remains outstanding.
+Status: historical architecture RFC, superseding the Rust/WebAssembly proposal. The Lua + Wi-Fi implementation now exists in draft PR #8. The [current implementation and hardware test guide](wifi-game-portal.md) is authoritative for the shipped test scope, package format, caps, setup, and verification. Browser studio, BLE, audio and public signing remain deferred. Physical verification remains outstanding.
 Baseline: Blocky Arcade v6.10, original ESP32-D0WD T-Display (240×135 landscape / 135×240 portrait, two buttons), PlatformIO Arduino C++ firmware on master. Pin the exact native source revision before starting migration.
 
 ## Objectives

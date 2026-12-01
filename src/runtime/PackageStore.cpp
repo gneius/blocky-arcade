@@ -5,9 +5,21 @@
 #include <cstdio>
 #include <mbedtls/sha256.h>
 #include <mbedtls/version.h>
+#ifdef ARDUINO_ARCH_ESP32
+#include <Arduino.h>
+#include <esp_partition.h>
+#endif
 
 namespace arcade::runtime {
 namespace {
+bool validStoragePartition() {
+#ifdef ARDUINO_ARCH_ESP32
+  const auto* p=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,ESP_PARTITION_SUBTYPE_DATA_SPIFFS,"storage");
+  return p&&uint64_t(p->address)+p->size<=uint64_t(ESP.getFlashChipSize());
+#else
+  return true; // host filesystem stub has no partition table
+#endif
+}
 class Digest {
 public:
   Digest() { mbedtls_sha256_init(&context_); }
@@ -83,6 +95,7 @@ bool PackageStore::clearSlot(uint8_t slot) {
 }
 bool PackageStore::begin() {
   if(mounted_) return true;
+  if(!validStoragePartition()) return fail("Storage partition exceeds detected flash");
   // Never silently format the user's flash partition.
   if(!LittleFS.begin(false,"/littlefs",4,"storage")) return fail("Storage not initialized");
   if(!LittleFS.exists("/arcade")&&!LittleFS.mkdir("/arcade")) return fail("Cannot create game directory");
@@ -104,6 +117,7 @@ bool PackageStore::begin() {
 }
 bool PackageStore::initializeStorage() {
   if(mounted_) return true;
+  if(!validStoragePartition()) return fail("Storage partition exceeds detected flash");
   if(!LittleFS.begin(true,"/littlefs",4,"storage")) return fail("Storage format failed");
   return begin();
 }

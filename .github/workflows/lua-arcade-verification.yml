@@ -34,3 +34,18 @@ jobs:
 
       - name: Compile Lua arcade with Wi-Fi portal
         run: pio run -e lua-arcade
+
+      - name: Package sample game
+        run: |
+          mkdir -p test-bundle
+          python tools/pack_game.py examples/tap_target/manifest.json test-bundle/tap_target.arcade
+          cp .pio/build/lua-arcade/firmware.bin test-bundle/
+          cp .pio/build/lua-arcade/bootloader.bin test-bundle/
+          cp .pio/build/lua-arcade/partitions.bin test-bundle/
+          cp docs/wifi-game-portal.md test-bundle/TESTING.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lua-arcade-hardware-test
+          path: test-bundle/
+          retention-days: 14
+          if-no-files-found: error

@@ -72,12 +72,13 @@ void WifiPortal::routes() {
 }
 bool WifiPortal::start() {
   if(running_) return true;
+  WiFi.mode(WIFI_AP);
   char suffix[5]; randomHex(suffix,4);
   snprintf(ssid_,sizeof(ssid_),"Blocky-%s",suffix);
-  randomHex(password_,12); randomHex(token_,32);
-  WiFi.mode(WIFI_AP);
+  randomHex(password_,12);
   const IPAddress address(192,168,4,1), mask(255,255,255,0);
   if(!WiFi.softAPConfig(address,address,mask)||!WiFi.softAP(ssid_,password_,1,false,1)) { WiFi.mode(WIFI_OFF); return false; }
+  randomHex(token_,32);
   routes();
   dns_.start(53,"*",WiFi.softAPIP());
   server_.begin();

@@ -64,7 +64,7 @@ int main(int argc,char** argv) {
     assert(lua.initialize(context)==rt::Result::Ok);
     compare(lua,native);
     assert(lua.render(graphics)==rt::Result::Ok);
-    for(unsigned frame=0;frame<15000;++frame) {
+    for(unsigned frame=0;frame<20000;++frame) {
       bool action=false;
       if(native.state==game::State::Ready||native.state==game::State::GameOver)
         action=frame%37==0;
@@ -73,11 +73,11 @@ int main(int argc,char** argv) {
         float nearest=10000;
         for(const auto& p:native.pipes) {
           if(p.active&&p.x+native.level().width>=50&&p.x<nearest) {
-            nearest=p.x; target=float(p.gapY)+3;
+            nearest=p.x; target=float(p.gapY)+11;
           }
         }
         action=native.birdY>target&&native.velocity>0;
-        if(frame%3000>2800) action=false;
+        if(round>=2&&frame%3000>2800) action=false;
       }
       if(action) {
         if(native.state==game::State::Playing) native.flap();
@@ -94,6 +94,6 @@ int main(int argc,char** argv) {
     lua.unload();
     assert(lua.memory().used()==0);
   }
-  assert(highest>0 && graphics.draws>0);
-  std::cout<<"PASS Blocky Bird: 120000 ticks across both worlds, records and session continuity; max score "<<highest<<"\n";
+  assert(highest>32 && graphics.draws>0); // Reach minimum gap and the speed-up stage.
+  std::cout<<"PASS Blocky Bird: 160000 ticks across both worlds, records and session continuity; max score "<<highest<<"\n";
 }

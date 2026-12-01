@@ -1,4 +1,6 @@
-# Blocky Arcade v6.10 — Five-Row Arcade Menu
+# Blocky Arcade — Lua arcade and native recovery
+
+**Draft PR #8:** use `pio run -e lua-arcade` to build the new Lua firmware, with all six games/eight worlds and a local Wi-Fi package portal. Follow the [Lua/Wi-Fi hardware test guide](docs/wifi-game-portal.md) for setup and the sample game. The instructions and images below describe the native C++ reference build (`lilygo-t-display`). No audio/Bluetooth in either draft-branch build.
 
 A self-contained **PlatformIO C++ firmware source project** for the **original ESP32 T-Display**, including the TENSTAR/LILYGO-style ESP32-D0WD / CH9102 board with a 1.14-inch ST7789 screen and two physical buttons. Six distinct games, eight selectable options, redesigned five-item-per-page game menu, estimated battery gauge, and screen-independent inactivity power management.
 

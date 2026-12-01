@@ -1,28 +1,136 @@
-# Wi-Fi game installation portal
+# Blocky Arcade Lua — install and test on the original LilyGo T-Display
 
-Status: acceptance specification; implement only after Lua interpreter integration and direct migration of all six original games/eight worlds, including parity gates. Keep the Wi-Fi portal independent from the optional browser game studio and BLE client.
+This is the test release in draft PR #8. Six Lua packages contain all eight
+original worlds. Audio and Bluetooth are intentionally absent. Wi-Fi is only
+used during local installation, then shut down. The old C++ build remains a
+separate recovery/reference target, not a hidden fallback for Lua games.
 
-## User journey
+## 1. Build and flash once
 
-1. Select Install Games on the arcade's existing two-button menu. Pause gameplay, persist records, release the active Lua VM, and prepare Wi-Fi resources.
-2. Create a temporary device-local Wi-Fi access point with a unique session password. Display the SSID, password, and local URL on the 240×135 display; provide readable paging if required. Captive-portal detection may open the portal automatically on supported phones/laptops. Always provide the explicit local URL (e.g. http://192.168.4.1/); do not rely on captive-portal popups or DNS interception alone.
-3. Connect a phone or laptop, open the device-served portal, and select a Lua .arcade package from Files or drag it onto the upload area. No app, internet, account, compiler, or external dependencies required.
-4. Show package name/version/size, transfer progress, validation status, and clear errors. Require physical approval for untrusted/developer packages according to installer policy. Validate before publishing; show success only after durable commit and catalog refresh. Handle duplicate/version conflicts and insufficient storage without overwriting existing games.
-5. Provide a compact installed-game list with titles, versions, update/remove controls and available storage. Protect recovery packages, confirm destructive actions, and preserve high scores. End installation mode from the device or portal, close the temporary Wi-Fi session, restore the prior selection and return to the launcher where the newly installed game is selectable.
+Use an original ESP32-D0WD T-Display, not the S3 variant. This project retains
+the previous 16 MiB flash configuration and partition table. Before flashing
+or initializing storage, verify the physical chip size (for example, with
+esptool.py flash_id). If it is smaller than 16 MiB, do not use this partition
+configuration: adjust the storage/flash configuration first. Back up any
+existing flash contents you need. Do not run an erase-all command.
 
-## UI quality and resource constraints
+From the draft PR branch in your checkout:
 
-- A restrained arcade-inspired visual identity: dark ink background, high-contrast text, a single accent, compact wordmark, ample whitespace, one prominent Upload Game action, rounded but not excessive surfaces. Avoid decoration that obscures the primary workflow.
-- Responsive single-column layout on phones, readable on desktop; native file picker works on iOS Safari, Android and desktop. No required drag-and-drop, hover or custom keyboard interactions. Accessible labels, visible focus, sufficient contrast, clear progress/status announcements and usable touch targets.
-- Plain HTML/CSS and minimal JavaScript, no external fonts, frameworks, CDNs, tracking, or internet assets. Serve static assets from flash, stream bounded upload chunks, and never load an entire package in RAM just to upload it. Use a single transport-independent package installer; the HTTP adapter has no game execution or storage business logic.
-- Session authentication, physical presence, explicit timeout, one writer, request and size limits; AP is local-only. Do not accept arbitrary file paths or executable native payloads. No unauthenticated LAN installer. Keep Wi-Fi off during normal gameplay when not required; do not initialize Bluetooth or audio; preserve user settings.
+    git fetch origin
+    git switch --track origin/design/rust-wasm-arcade
 
-## Acceptance tests
+If the branch already exists locally, switch to it and update from origin
+instead. Build with PlatformIO (the project pins Espressif32 6.10.0 and
+TFT_eSPI 2.5.43):
 
-- Phone and laptop can connect to AP and reach the portal even without internet; both captive-portal detection and explicit URL fallback tested. iPhone Safari file picker and normal browser supported.
-- Correct package upload, new game visible without reboot/reflash, update/remove and score preservation. Progress and success states reflect actual installer acknowledgments; no misleading success after transfer alone.
-- Invalid package, wrong session, interrupted upload, retry, storage full, duplicate, downgrade policy, power-loss rollback and session expiry; actionable errors and existing games intact.
-- Responsive layouts at narrow mobile and desktop widths; keyboard navigation, contrast, progress and error accessibility. Measure flash footprint, peak heap, largest free block and upload performance on original ESP32. No change to game graphics or behavior as a side effect.
-- Use mock installer for UI/API contract tests; validate on real board before claiming completion.
+    pio run -e lua-arcade
+    pio run -e lua-arcade -t upload
+    pio device monitor -b 115200
 
-Design choices: a temporary local AP and device-hosted lightweight portal are the initial defaults. Automatic opening is best effort and varies by OS; explicit URL remains mandatory. Final visual palette and exact package format can be refined during the portal phase. This specification does not represent an implemented portal.
+The GitHub Actions hardware-test artifact includes firmware.bin, bootloader.bin,
+partitions.bin and a ready-to-upload tap_target.arcade package. Prefer the
+PlatformIO upload command, which handles all flash offsets correctly.
+The lilygo-t-display target is the original silent C++ reference build.
+
+## 2. Test the built-in games
+
+Cold boot highlights Tower Foundry. Top cycles, bottom selects and starts;
+hold both buttons for a second to return to the menu. All eight original
+worlds remain in their original order. Bird/Dino/Tower are landscape;
+Tetris/Shooter/Racer are portrait. The existing game controls, high-score
+keys, battery gauge, 30-second Oscar screensaver and 60-second inactivity
+sleep are retained. The normal screen uses the same 16-bit framebuffer,
+with the previous 8-bit fallback if allocation fails.
+
+The firmware shows a recoverable game error instead of silently switching
+to the C++ game if a Lua module fails. Capture the serial diagnostic if this
+happens.
+
+## 3. Prepare a game package
+
+Build the independent sample game without compiling firmware:
+
+    python3 tools/pack_game.py examples/tap_target/manifest.json tap_target.arcade
+
+Or use the package from the Actions artifact. Tap Target is a small
+independently authored Lua game: lower button moves the target and increments
+the score. To author another game, copy the sample directory, change the
+package ID and world ID in its manifest, edit main.lua and use the same packer.
+
+Manifest v1 contains a positive integer version, schema_version=1,
+api_version=1, runtime=lua, entry filename, and one to four unique worlds
+(variant, orientation, control profile, title and world ID). ID limits:
+package 13 chars, world 15 chars, lowercase ASCII letters/digits/-/_.
+Titles are printable ASCII up to 24 characters; long labels are clipped
+on the small physical menu. Built-in IDs are reserved. Source is UTF-8,
+at most 32 KiB. The envelope is 241 bytes plus the source and contains a
+SHA-256 covering the metadata and Lua payload. No ZIP, bytecode, extra
+assets or external code dependencies in this version. The digest detects
+corruption; it is not a signature.
+
+## 4. Connect and upload
+
+1. In the arcade menu, cycle to INSTALL GAMES and press bottom.
+2. If storage is not initialized, the device asks whether to format the
+   game storage partition. Confirm with bottom only after checking physical
+   flash capacity and backing up storage contents. Top cancels. No automatic
+   format occurs. Firmware and NVS scores are separate partitions.
+3. The display shows a temporary Blocky-xxxx Wi-Fi network and a random
+   password. Connect your phone or laptop. There is no internet on this
+   hotspot; stay connected when prompted.
+4. A captive-portal popup may appear. If it does not, open Safari/Chrome
+   and enter http://192.168.4.1/ directly. If a phone's captive mini-browser
+   cannot open the file picker, use the full browser instead.
+5. Choose tap_target.arcade using the file picker (or drag/drop on a
+   laptop), then Upload game. Transfer progress is followed by validation.
+   Success is shown only after a verified flash commit.
+6. The installed-games list shows the additional package. Select Disconnect
+   on the webpage, or press either arcade button after releasing the
+   entry press. The hotspot shuts down and the menu refreshes.
+7. Navigate to TAP TARGET and play it. The device does not need a reboot
+   or another firmware flash. Additional packages remain across reboot/sleep.
+
+To update a game, increase its manifest version, repack and upload. A previous
+verified generation is retained for rollback. Rollback restores that
+generation; Remove deletes the package but leaves its NVS scores. The
+six built-in packages cannot be overwritten or removed. Installed games
+are restricted to 16 packages, four worlds each.
+
+This is deliberate local developer mode: unsigned Lua packages from the
+owner, one WPA2-connected client, random session token, ten-minute maximum
+session, no LAN/internet listener. A quota-limited Lua loader checks the
+source and API before committing; game initialization/rendering occurs
+when selected. A script that fails at runtime is stopped and displays an
+error. The session is not intended as a public distribution service.
+
+## 5. Physical acceptance checklist
+
+- [ ] Verify physical flash/PSRAM and boot the lua-arcade build.
+- [ ] Play all eight worlds; compare controls, HUD, collisions, difficulty,
+  animations and orientation to the C++ baseline. Test record preservation.
+- [ ] Check 30/60-second inactivity, wake-to-READY, and menu chord behavior.
+- [ ] Test Wi-Fi session on laptop and iPhone: captive popup and direct URL,
+  file picker, success/error messages, disconnect, re-entry.
+- [ ] Upload Tap Target, play, reboot, verify game and best score persist.
+- [ ] Upload a newer version, roll back, remove, then reinstall; verify scores.
+- [ ] Test a truncated/corrupt file, interrupted upload, duplicate version,
+  invalid script and low-storage condition; existing games should remain.
+- [ ] Verify physical power interruption during upload/commit/remove and
+  recovery. Host filesystem tests do not establish real flash atomicity.
+- [ ] Measure serial FPS, free/minimum heap, largest block, Lua allocator
+  current/peak and loop-task stack high-water mark in every game and upload
+  mode. Target 60 Hz simulation, roughly 30 FPS display and at least 20 KiB
+  free internal heap, with no resets or repeated load/unload leak.
+- [ ] Repeat at least 100 selection and portal cycles. Capture serial logs
+  if the 16-bit framebuffer falls back, a Lua game fails or Wi-Fi stalls.
+
+## Verification boundary
+
+Host CI compares native C++ and the vendored Lua interpreter for the original
+games and RGB565 framebuffers plus text commands. It also exercises the
+production package store against a host filesystem with injected errors and
+plays a newly installed Lua module. Both ESP32 firmware targets compile.
+Actual captive-portal behavior, flash power-cut behavior, memory/GC timing,
+display transfer and physical buttons still require the board test above.
+BLE, audio, browser Lua simulation/studio and signed public packages are
+deferred. Do not merge or deploy to a production device until accepted.
