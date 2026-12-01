@@ -57,6 +57,12 @@ python3 "$root/tools/embed_games.py" "$root" "$tmp/ArcadeBuiltinSources.h"
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -DARCADE_LUA_ARCADE \
   -I"$root/include" -I"$tmp" "$root/src/runtime/GameCatalog.cpp" \
   "$root/test/native/builtin_catalog_tests.cpp" -o "$tmp/builtin_catalog"
+
+# Exercise the promoted flash-resident games through the production VM.
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -DARCADE_LUA_ARCADE \
+  -I"$lua" -I"$root/include" -I"$tmp" "$root/src/runtime/GameCatalog.cpp" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/builtin_runtime_tests.cpp" "$tmp"/*.o -lm -o "$tmp/builtin_runtime"
+"$tmp/builtin_runtime"
 "$tmp/builtin_catalog"
 
 # Generate package fixtures with the actual developer tool.
@@ -76,12 +82,24 @@ manifest["version"] = 2
 brick = json.loads((root/"games/brick_blaster/manifest.json").read_text())
 packer.RESERVED.remove("brick_blaster")
 (tmp/"old_brick.arcade").write_bytes(packer.build(brick, (root/"games/brick_blaster/main.lua").read_bytes()))
+for game in ("beat_rush", "dragon_rider", "penguin_post", "power_flow"):
+    directory = root / "games" / game
+    old = json.loads((directory / "manifest.json").read_text())
+    try:
+        packer.build(old, (directory / "main.lua").read_bytes())
+    except ValueError as exc:
+        assert "reserved built-in ID" in str(exc)
+    else:
+        raise AssertionError(f"{game} was not reserved")
+    # Override only for a migration fixture representing an old uploaded copy.
+    packer.RESERVED.remove(game)
+    (tmp / (game + ".arcade")).write_bytes(packer.build(old, (directory / "main.lua").read_bytes()))
 PY
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -DARCADE_LUA_ARCADE \
   -I"$lua" -I"$root/include" -I"$root/test/native/fs_stubs" \
   "$root/src/runtime/PackageStore.cpp" "$root/src/runtime/LuaGameRuntime.cpp" \
   "$root/test/native/package_store_tests.cpp" "$tmp"/*.o -lm -lmbedcrypto -o "$tmp/package_store"
-"$tmp/package_store" "$tmp/flash" "$tmp/v1.arcade" "$tmp/v2.arcade" "$tmp/invalid.arcade" "$tmp/old_brick.arcade"
+"$tmp/package_store" "$tmp/flash" "$tmp/v1.arcade" "$tmp/v2.arcade" "$tmp/invalid.arcade" "$tmp/old_brick.arcade" "$tmp/beat_rush.arcade" "$tmp/dragon_rider.arcade" "$tmp/penguin_post.arcade" "$tmp/power_flow.arcade"
 # Validate syntax of the exact JS embedded in the device portal.
 python3 - "$root" "$tmp" <<'PY'
 import pathlib, sys
@@ -100,5 +118,4 @@ node "$root/test/native/portal_state_tests.js" "$tmp/portal.js"
 # Beat Rush runs in the actual production Lua adapter, including edge timing.
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" \
   "$root/src/runtime/LuaGameRuntime.cpp" "$root/test/native/beat_rush_tests.cpp" "$tmp"/*.o -lm -o "$tmp/beat_rush"
-"$tmp/beat_rush" "$root/examples/beat_rush/main.lua"
-python3 "$root/tools/pack_game.py" "$root/examples/beat_rush/manifest.json" "$tmp/beat_rush.arcade"
+"$tmp/beat_rush" "$root/games/beat_rush/main.lua"

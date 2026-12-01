@@ -40,7 +40,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:12px;co
 <progress id="progress" value="0" max="100" hidden aria-label="Upload progress"></progress>
 <div id="status" role="status" aria-live="polite">Connecting to arcade…</div></section>
 <section class="card" aria-labelledby="library-title"><h2 id="library-title">Uploaded games</h2><div id="storage" class="storage">Checking available storage…</div><div id="games"></div>
-<p class="empty">Built-in games, including Brick Blaster, are protected and cannot be deleted. Only uploaded games are listed here.</p></section>
+<p class="empty">Built-in games are protected and cannot be deleted. Only uploaded games are listed here.</p></section>
 <footer><span>Local developer session · unsigned Lua packages</span><button id="done" class="small" disabled>Disconnect</button></footer>
 </main><script>
 'use strict';

@@ -1,6 +1,6 @@
 # Blocky Arcade — Lua arcade and native recovery
 
-**Default firmware:** `pio run` or `pio run -e lua-arcade` builds seven games/nine worlds, including Brick Blaster, and a local Wi-Fi game library. Brick Blaster is built in (portrait, top/bottom steer, automatic serve). Follow the [Lua/Wi-Fi hardware test guide](docs/wifi-game-portal.md) for setup and the sample game. The instructions and images below describe the native C++ reference build (`lilygo-t-display`). No audio/Bluetooth in either build.
+**Default firmware:** `pio run` or `pio run -e lua-arcade` builds eleven games/thirteen worlds and a local Wi-Fi game library. Alongside the original games and Brick Blaster, Beat Rush, Dragon Rider, Penguin Post and Power & Flow are built in. Tap Target remains a standalone installer test fixture. Follow the [Lua/Wi-Fi hardware test guide](docs/wifi-game-portal.md) for setup and the sample game. The instructions and images below describe the native C++ reference build (`lilygo-t-display`). No audio/Bluetooth in either build.
 
 A self-contained **PlatformIO C++ firmware source project** for the **original ESP32 T-Display**, including the TENSTAR/LILYGO-style ESP32-D0WD / CH9102 board with a 1.14-inch ST7789 screen and two physical buttons. Six distinct games, eight selectable options, redesigned five-item-per-page game menu, estimated battery gauge, and screen-independent inactivity power management.
 

@@ -75,6 +75,7 @@ const uint8_t* menuGlyph(unsigned char character){
  static constexpr uint8_t underscore[7]={0,0,0,0,0,0,31};
  static constexpr uint8_t slash[7]={1,2,2,4,8,8,16};
  static constexpr uint8_t plus[7]={0,4,4,31,4,4,0};
+ static constexpr uint8_t ampersand[7]={12,18,20,8,21,18,13};
  static constexpr uint8_t apostrophe[7]={4,4,8,0,0,0,0};
  static constexpr uint8_t leftParen[7]={2,4,8,8,8,4,2};
  static constexpr uint8_t rightParen[7]={8,4,2,2,2,4,8};
@@ -90,6 +91,7 @@ const uint8_t* menuGlyph(unsigned char character){
   case '_':return underscore;
   case '/':return slash;
   case '+':return plus;
+  case '&':return ampersand;
   case '\'':return apostrophe;
   case '(':return leftParen;
   case ')':return rightParen;
