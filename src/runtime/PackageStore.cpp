@@ -20,6 +20,11 @@ bool validStoragePartition() {
   return true; // host filesystem stub has no partition table
 #endif
 }
+bool committedDeletion(const char* filename) {
+  auto file=LittleFS.open(filename,"r");
+  uint8_t value=0;
+  return file&&!file.isDirectory()&&file.size()==1&&file.read(&value,1)==1&&value==1;
+}
 class Digest {
 public:
   Digest() { mbedtls_sha256_init(&context_); }
@@ -104,7 +109,9 @@ bool PackageStore::begin() {
   for(uint8_t slot=0;slot<Slots;++slot) {
     char filename[32];
     tombstone(filename,slot);
-    if(LittleFS.exists(filename)) { clearSlot(slot); continue; }
+    if(committedDeletion(filename)) { clearSlot(slot); continue; }
+    // An empty or incomplete marker is not a committed deletion.
+    if(LittleFS.exists(filename)) LittleFS.remove(filename);
     for(uint8_t g=0;g<2;++g) {
       path(filename,slot,g);
       package::Manifest candidate{};
@@ -204,8 +211,12 @@ bool PackageStore::remove(const char* id) {
   char marker[32]; tombstone(marker,slot);
   auto file=LittleFS.open(marker,"w");
   if(!file) return fail("Cannot mark game for deletion");
-  if(file.write(uint8_t(1))!=1) { file.close(); return fail("Cannot write deletion marker"); }
+  const bool written=file.write(uint8_t(1))==1;
   file.flush(); file.close();
+  if(!written||!committedDeletion(marker)) {
+    LittleFS.remove(marker);
+    return fail("Cannot write deletion marker");
+  }
   // Boot honors a durable marker before reading either generation.
   entries_[slot]=Entry{};
   if(!clearSlot(slot)) return fail("Deletion pending; retry after reboot");

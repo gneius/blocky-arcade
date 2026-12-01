@@ -58,7 +58,14 @@ int main(int argc,char** argv){
   assert(reboot.rollback("tap_target"));play(reboot,lua,1);
   assert(!reboot.rollback("tap_target"));
   assert(install(reboot,lua,v2));play(reboot,lua,2);
-  LittleFS.failNextRemove=true;assert(!reboot.remove("tap_target"));
+  // An unsuccessful marker write, even if cleanup also fails, must not
+  // delete either generation on reboot.
+  fs::failNextWrite=true;LittleFS.failNextRemove=true;
+  assert(!reboot.remove("tap_target"));play(reboot,lua,2);
+  PackageStore failedDeletion;assert(failedDeletion.begin());play(failedDeletion,lua,2);
+  assert(failedDeletion.rollback("tap_target"));play(failedDeletion,lua,1);
+  assert(install(failedDeletion,lua,v2));play(failedDeletion,lua,2);
+  LittleFS.failNextRemove=true;assert(!failedDeletion.remove("tap_target"));
   PackageStore recovery;assert(recovery.begin());
   assert(recovery.find("tap_target")==PackageStore::Slots);
   assert(install(recovery,lua,v1));play(recovery,lua,1);

@@ -4,6 +4,7 @@
 #include <memory>
 #include <cstdint>
 namespace fs {
+inline bool failNextWrite=false;
 class File {
   struct Handle {
     std::filesystem::path path;
@@ -26,6 +27,7 @@ public:
     return static_cast<size_t>(handle_->stream.gcount());
   }
   size_t write(const uint8_t* data,size_t n){
+    if(failNextWrite){failNextWrite=false;return 0;}
     if(!*this||isDirectory())return 0;
     handle_->stream.write(reinterpret_cast<const char*>(data),static_cast<std::streamsize>(n));
     return handle_->stream?n:0;

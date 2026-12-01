@@ -6,7 +6,7 @@ class LittleFSStub {
   std::filesystem::path path(const char* p)const{return root_/std::filesystem::path(p).relative_path();}
 public:
   bool failNextRename=false,failNextRemove=false;
-  void setRoot(const std::filesystem::path& p){root_=p;mounted_=false;failNextRename=failNextRemove=false;}
+  void setRoot(const std::filesystem::path& p){root_=p;mounted_=false;failNextRename=failNextRemove=fs::failNextWrite=false;}
   bool begin(bool formatOnFail=false,const char* ="/littlefs",uint8_t=4,const char* ="storage"){
     if(!std::filesystem::is_directory(root_)&&formatOnFail)std::filesystem::create_directories(root_);
     return mounted_=std::filesystem::is_directory(root_);
