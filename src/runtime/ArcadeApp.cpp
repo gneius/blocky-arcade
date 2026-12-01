@@ -239,7 +239,7 @@ void handleControl(uint32_t now,bool upperEdge,bool lowerEdge,bool upperDown,boo
   const auto action=gameEvent(event);
   if(action!=rt::Event::None&&int32_t(now-guardUntil)>=0) {
     const uint8_t held=(upperDown?rt::UpperHeld:0)|(lowerDown?rt::LowerHeld:0);
-    if(!launcher.input(action,held)) errorScreen("Game input failed");
+    if(!launcher.input(action,held)||!launcher.saveRecord()) errorScreen("Game input failed");
   }
 }
 void report(uint32_t now) {
@@ -318,7 +318,7 @@ void loop() {
     accumulator-=cfg::Step; ++updates;
   }
   if(updates==6) accumulator=0;
-  if(!launcher.saveRecord()) { errorScreen("Record update failed"); return; }
+  if(updates&&!launcher.saveRecord()) { errorScreen("Record update failed"); return; }
   if(uint32_t(now-lastFrame)>=cfg::FrameMs) { lastFrame=now; drawFrame(); ++frames; }
   if(screen==Screen::Normal) report(now);
   delay(1);

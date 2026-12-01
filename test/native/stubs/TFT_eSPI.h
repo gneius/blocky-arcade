@@ -24,7 +24,7 @@ private:
 };
 class TFT_eSprite{
 public:
- struct Label{std::string text;int x,y,font,align;uint16_t color;};
+ struct Label{std::string text;int x,y,font,align;uint16_t color,bg;};
  explicit TFT_eSprite(TFT_eSPI*){}
  void setColorDepth(int){}
  void* createSprite(int w,int h){w_=w;h_=h;pixels_.assign(w*h,0);return pixels_.data();}
@@ -52,10 +52,26 @@ public:
  void drawFastHLine(int x,int y,int w,uint16_t c){fillRect(x,y,w,1,c);}
  void drawFastVLine(int x,int y,int h,uint16_t c){fillRect(x,y,1,h,c);}
  void drawRect(int x,int y,int w,int h,uint16_t c){drawFastHLine(x,y,w,c);drawFastHLine(x,y+h-1,w,c);drawFastVLine(x,y,h,c);drawFastVLine(x+w-1,y,h,c);}
- void setTextColor(uint16_t c,uint16_t){fg_=c;}
- void drawString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,0,fg_});}
- void drawCentreString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,1,fg_});}
- void drawRightString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,2,fg_});}
+ void setTextColor(uint16_t c,uint16_t bg){fg_=c;bg_=bg;}
+ void drawString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,0,fg_,bg_});}
+ void drawCentreString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,1,fg_,bg_});}
+ void drawRightString(const char*s,int x,int y,int font){labels_.push_back({s,x,y,font,2,fg_,bg_});}
+ const std::vector<uint16_t>& pixels()const{return pixels_;}
+ const std::vector<Label>& labels()const{return labels_;}
+ void fillCircle(int x,int y,int radius,uint16_t color){
+   for(int dy=-radius;dy<=radius;++dy)for(int dx=-radius;dx<=radius;++dx)
+     if(dx*dx+dy*dy<=radius*radius)drawPixel(x+dx,y+dy,color);
+ }
+ void drawCircle(int x,int y,int radius,uint16_t color){
+   int dx=radius,dy=0,error=1-radius;
+   while(dx>=dy){
+     drawPixel(x+dx,y+dy,color);drawPixel(x+dy,y+dx,color);
+     drawPixel(x-dy,y+dx,color);drawPixel(x-dx,y+dy,color);
+     drawPixel(x-dx,y-dy,color);drawPixel(x-dy,y-dx,color);
+     drawPixel(x+dy,y-dx,color);drawPixel(x+dx,y-dy,color);
+     ++dy;if(error<0)error+=2*dy+1;else{--dx;error+=2*(dy-dx)+1;}
+   }
+ }
  void save(const std::string& prefix)const{
    std::ofstream p(prefix+".ppm",std::ios::binary);
    p<<"P6\n"<<w_<<" "<<h_<<"\n255\n";
@@ -68,7 +84,7 @@ public:
  }
 private:
  int w_=0,h_=0;
- uint16_t fg_=TFT_WHITE;
+ uint16_t fg_=TFT_WHITE,bg_=TFT_BLACK;
  std::vector<uint16_t>pixels_;
  std::vector<Label>labels_;
 };

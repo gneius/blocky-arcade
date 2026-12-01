@@ -1,5 +1,4 @@
 -- Direct port of RacingGame.cpp and Renderer::racing at native baseline 3bc87217.
--- The device host draws the shared battery indicator at x=78 after rendering.
 local f32, min, max = arcade.f32, math.min, math.max
 local READY, PLAYING, OVER = 0, 1, 3
 local DEFAULT_SEED, MASK = 0xDA175EED, 0xffffffff
@@ -142,6 +141,14 @@ local function render()
   fill(x+8,y-1,4,3,accent)
   fill(0,0,135,20,dark); fill(0,19,135,2,accent)
   text(4,4,2,0,0xFFF3D1,dark,'RACER')
+  local available,percent=arcade.battery()
+  local fg=not available and 0xA7B1BA or percent<=20 and 0xFF6D67 or percent<=45 and 0xF5BE62 or 0x8EF0A0
+  rect(78,3,15,9,fg); fill(93,5,2,5,fg)
+  if available then
+    local filled=(percent*11+50)//100
+    if filled>0 then fill(80,5,filled,5,fg) end
+  else fill(84,6,2,3,fg) end
+  text(97,4,1,0,fg,dark,available and tostring(percent).."%" or "--")
   fill(0,225,135,15,dark)
   text(4,228,1,0,accent,dark,'DIST '..score)
   text(132,228,1,2,0xAFEEDB,dark,'BEST '..best)

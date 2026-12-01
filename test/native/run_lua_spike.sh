@@ -42,3 +42,10 @@ done
 
 "${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$root/include" "$root/test/native/package_format_tests.cpp" -o "$tmp/package_format"
 "$tmp/package_format"
+
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -I"$lua" -I"$root/include" -I"$root/test/native/stubs" \
+  "$root/src/runtime/LuaGameRuntime.cpp" "$root/src/runtime/TftGraphics.cpp" \
+  "$root/src/BirdGame.cpp" "$root/src/DinoGame.cpp" "$root/src/StackGame.cpp" "$root/src/TetrisGame.cpp" \
+  "$root/src/ShooterGame.cpp" "$root/src/RacingGame.cpp" "$root/src/Renderer.cpp" "$root/src/BatteryGauge.cpp" \
+  "$root/test/native/lua_visual_parity.cpp" "$tmp"/*.o -lm -o "$tmp/visual_parity"
+"$tmp/visual_parity" "$root"
