@@ -197,9 +197,9 @@ void modalLoop(uint32_t now,bool top,bool bottom,bool topDown,bool bottomDown) {
 }
 void deepSleep() {
   if(!cfg::DeepSleepEnabled||digitalRead(cfg::PinUpper)==LOW) return;
-  launcher.stop(); rememberSelection();
   const auto pin=static_cast<gpio_num_t>(cfg::PinUpper);
   if(esp_sleep_enable_ext0_wakeup(pin,0)!=ESP_OK) return;
+  launcher.stop(); rememberSelection();
   Serial.flush();
   display.writecommand(0x28); delay(15); display.writecommand(0x10);
   digitalWrite(cfg::PinBL,LOW);
@@ -229,7 +229,10 @@ void handleControl(uint32_t now,bool upperEdge,bool lowerEdge,bool upperDown,boo
       cursor=uint8_t((cursor+1)%(catalog.count()+1)); drawMenu(); return;
     case control::Event::Select:
       if(cursor==catalog.count()) { requestPortal(); return; }
-      if(loadChoice(cursor,true)) { guardUntil=now+cfg::InputGuardMs; drawFrame(); }
+      if(loadChoice(cursor,true)) {
+        const uint32_t started=millis(); guardUntil=started+cfg::InputGuardMs;
+        idle.activity(started); clockReset(started); drawFrame();
+      }
       return;
     default:break;
   }
@@ -275,7 +278,7 @@ void setup() {
   Serial.println("BLOCKY ARCADE / LUA - eight built-in worlds + local Wi-Fi packages; no Bluetooth");
 }
 void loop() {
-  const uint32_t now=millis();
+  uint32_t now=millis();
   topButton.poll(digitalRead(cfg::PinUpper)==LOW,now,cfg::DebounceMs);
   bottomButton.poll(digitalRead(cfg::PinLower)==LOW,now,cfg::DebounceMs);
   const bool upperEdge=topButton.press(),lowerEdge=bottomButton.press();
@@ -288,6 +291,7 @@ void loop() {
   else handleControl(now,upperEdge,lowerEdge,upperDown,lowerDown);
   if(screen!=Screen::Normal) return;
 
+  now=millis();
   const auto phase=idle.update(now);
   if(phase==power::Phase::DeepSleepDue) deepSleep();
   if(phase!=power::Phase::Awake) {

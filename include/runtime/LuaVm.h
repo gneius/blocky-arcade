@@ -19,6 +19,7 @@ public:
 
   bool open() noexcept {
     if(state_) return true;
+    memory_.resetStatistics();
     state_=lua_newstate(BoundedAllocator::callback,&memory_);
     if(state_) *static_cast<LuaVm**>(lua_getextraspace(state_))=this;
     return state_!=nullptr;

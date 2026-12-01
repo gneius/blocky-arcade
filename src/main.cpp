@@ -17,17 +17,11 @@
 #include "ArcadeControls.h"
 #include "BatteryMonitor.h"
 #include "IdlePower.h"
-#ifdef ARCADE_LUA_PILOT
-#include "runtime/LuaPilot.h"
-#endif
 
 using namespace game;
 static TFT_eSPI display;
 static TFT_eSprite framebuffer(&display);
 static Renderer renderer(framebuffer);
-#ifdef ARCADE_LUA_PILOT
-static arcade::runtime::LuaPilot luaPilot(framebuffer);
-#endif
 static BirdGame bird;
 static DinoGame dino;
 static StackGame tower;
@@ -68,9 +62,6 @@ static const char* currentTitle(){
  return "TRAFFIC RACER";
 }
 static uint32_t currentScore(){
-#ifdef ARCADE_LUA_PILOT
- if(luaPilot.active())return luaPilot.snapshot().score;
-#endif
  switch(currentGame()){
   case GameId::Bird:return bird.score;
   case GameId::Dino:return dino.score;
@@ -83,9 +74,6 @@ static uint32_t currentScore(){
 }
 #ifdef ARCADE_NATIVE_TEST
 static State currentState(){
-#ifdef ARCADE_LUA_PILOT
- if(luaPilot.active())return static_cast<State>(luaPilot.snapshot().state);
-#endif
  switch(currentGame()){
   case GameId::Bird:return bird.state;
   case GameId::Dino:return dino.state;
@@ -107,18 +95,12 @@ static void fail(const char* text){
  for(;;)delay(1000);
 }
 static void readySelection(){
-#ifdef ARCADE_LUA_PILOT
- luaPilot.stop();
-#endif
  const WorldOption option=Worlds[selection];
  switch(option.game){
   case GameId::Bird: bird.biome=option.biome;bird.ready();break;
   case GameId::Dino: dino.biome=option.biome;dino.ready();break;
   case GameId::Stack:
    tower.biome=0;tower.ready();
-#ifdef ARCADE_LUA_PILOT
-   luaPilot.startTower(tower.best[0]);
-#endif
    break;
   case GameId::Tetris: tetris.ready();break;
   case GameId::Shooter: shooter.ready();break;
@@ -126,9 +108,6 @@ static void readySelection(){
  }
 }
 static void primary(){
-#ifdef ARCADE_LUA_PILOT
- if(luaPilot.active()){luaPilot.input();return;}
-#endif
  switch(currentGame()){
   case GameId::Bird:
    if(bird.state==State::Ready||bird.state==State::GameOver)bird.start();
@@ -183,9 +162,6 @@ static void racingMove(control::Event e){
  if(e==control::Event::Right)racer.steer(1);
 }
 static void step(float dt){
-#ifdef ARCADE_LUA_PILOT
- if(luaPilot.active()){luaPilot.tick();return;}
-#endif
  switch(currentGame()){
   case GameId::Bird:bird.update(dt);break;
   case GameId::Dino:dino.update(dt);break;
@@ -217,11 +193,6 @@ static void drawFrame(){
  setOrientation(!controls.menuOpen()&&(game==GameId::Tetris||game==GameId::Shooter||game==GameId::Racing));
  renderer.setBattery(batteryMonitor.status());
  if(controls.menuOpen()){renderer.selectionMenu(menuCursor);framebuffer.pushSprite(0,0);return;}
-#ifdef ARCADE_LUA_PILOT
- if(luaPilot.active()&&luaPilot.render(batteryMonitor.status())){
-  framebuffer.pushSprite(0,0);return;
- }
-#endif
  switch(game){
   case GameId::Bird:renderer.bird(bird);break;
   case GameId::Dino:renderer.dino(dino);break;
@@ -234,13 +205,6 @@ static void drawFrame(){
 }
 static void saveRecords(){
  uint8_t biome=0;uint32_t value=0;
-#ifdef ARCADE_LUA_PILOT
- if(luaPilot.active()&&luaPilot.takeRecord(value)){
-  tower.best[0]=value;
-  if(nvsAvailable)nvs.putUInt("t0",value);
-  Serial.printf("Lua Stack best: %lu\n",static_cast<unsigned long>(value));
- }
-#endif
  if(bird.takeRecord(biome,value)){
   if(nvsAvailable){char key[5];snprintf(key,sizeof(key),"b%u",unsigned(biome));nvs.putUInt(key,value);}
   Serial.printf("Bird %u best: %lu\n",unsigned(biome),static_cast<unsigned long>(value));

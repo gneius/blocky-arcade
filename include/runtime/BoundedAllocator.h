@@ -20,6 +20,7 @@ public:
   size_t used() const noexcept { return used_; }
   size_t peak() const noexcept { return peak_; }
   size_t denials() const noexcept { return denials_; }
+  void resetStatistics() noexcept { if(used_==0) { peak_=0; denials_=0; } }
   static constexpr size_t headerBytes() noexcept { return sizeof(Header); }
 
   // Context and allocations must remain on the runtime's owner task.
