@@ -11,6 +11,10 @@ Only a small allowlist of base, math and string functions is exposed. No I/O, OS
 
 Run test/native/run_lua_spike.sh to compile the exact vendored interpreter and run the runtime, behavior, visual and package tests (host prerequisites: GCC, Python 3, Node.js and libmbedtls-dev). The lua-arcade PlatformIO environment embeds the six original Lua modules as read-only flash arrays generated directly from their sources. The native lilygo-t-display environment is the recovery and parity reference. See [Wi-Fi game installation and hardware test guide](wifi-game-portal.md) for packaging, flashing and loading additional games. The browser studio, BLE and audio are deferred.
 
+## Rhythm input extension (visual only)
+
+Existing event IDs, callbacks and control profiles are unchanged. The new optional manifest control profile `rhythm` has encoded value 4; older firmware rejects it. On that profile only, `input(6, held_mask)` delivers each debounced change of button state: 0 = released, 1 = top, 2 = bottom, 3 = both. No repeats or 60 ms legacy chord delay. Menu selection continues to deliver Action (1, 0), and the first physical input is gated until both buttons are released. Games should resolve chords with a short grace window, check hold continuity from mask changes, and require a release between distinct hits. Timing uses fixed simulation steps (60 Hz); actual latency depends on display, debounce and hardware. No audio capabilities are exposed or required.
+
 ## Author a new uploadable game
 
 Use the [create-arcade-game skill](../.agents/skills/create-arcade-game/SKILL.md) for the complete agent-assisted design, implementation, game-specific validation and .arcade delivery workflow. For manual authoring, start from `examples/tap_target` and use `tools/pack_game.py`.

@@ -132,9 +132,15 @@ local function render()
  txt(3,15,"B:"..best,DIM,HUD,0); txt(132,15,(3600//beat).." BPM",INK,HUD,2)
  for i=1,8 do fill(3+(i-1)*16,27,13,4,i<=energy and GREEN or DIM) end
  fill(10,TOP-4,55,HIT-TOP+13,0x10A7); fill(70,TOP-4,55,HIT-TOP+13,0x10A7)
- local pulse=clock%beat
+ local pulseBeat,anchor=beat,150
+ local nearest=clock+LOOK+1
+ for i=1,#notes do
+  local n=notes[i]
+  if n.live and n.at<nearest then nearest=n.at; anchor=n.at; pulseBeat=n.beat end
+ end
+ local pulse=(clock-anchor)%pulseBeat
  for j=0,3 do
-  local y=TOP+(j*41+(pulse*41)//beat)%(HIT-TOP)
+  local y=TOP+(j*41+(pulse*41)//pulseBeat)%(HIT-TOP)
   fill(11,y,53,1,0x294B); fill(71,y,53,1,0x294B)
  end
  for i=1,#notes do

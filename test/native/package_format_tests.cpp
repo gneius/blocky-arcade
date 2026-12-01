@@ -22,7 +22,8 @@ int main() {
   header[10]=0; assert(!valid()); header[10]=1;
   header[18]=0; assert(!valid()); header[18]=5; assert(!valid()); header[18]=1;
   w[42]=2; assert(!valid()); w[42]=0;
-  w[43]=4; assert(!valid()); w[43]=0;
+  w[43]=4; assert(valid()&&m.worlds[0].controls==ControlProfile::Rhythm);
+  w[43]=5; assert(!valid()); w[43]=0;
   w[16]=10; assert(!valid()); w[16]='F';
   header[19]='/'; assert(!valid()); header[19]='t';
   header[32]='x'; assert(!valid()); header[32]=0;
