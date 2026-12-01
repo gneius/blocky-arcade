@@ -12,7 +12,8 @@
       "variant": 0,
       "orientation": "portrait",
       "controls": "racing",
-      "legacy_score_key": "rc0"
+      "legacy_score_key": "rc0",
+      "menu_accent": "#FFD45B"
     }
   ]
 }

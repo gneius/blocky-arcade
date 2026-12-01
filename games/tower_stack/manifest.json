@@ -12,7 +12,8 @@
       "variant": 0,
       "orientation": "landscape",
       "controls": "action_only",
-      "legacy_score_key": "t0"
+      "legacy_score_key": "t0",
+      "menu_accent": "#F781E6"
     }
   ]
 }

@@ -12,7 +12,9 @@
       "variant": 0,
       "orientation": "portrait",
       "controls": "tetris",
-      "legacy_score_key": "tet"
+      "legacy_score_key": "tet",
+      "menu_accent": "#74B7FF",
+      "menu_title": "Tetris"
     }
   ]
 }

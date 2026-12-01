@@ -50,6 +50,13 @@ done
   "$root/test/native/lua_visual_parity.cpp" "$tmp"/*.o -lm -o "$tmp/visual_parity"
 "$tmp/visual_parity" "$root"
 
+# Build the manifest-generated catalog on host and verify native menu metadata.
+python3 "$root/tools/embed_games.py" "$root" "$tmp/ArcadeBuiltinSources.h"
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -DARCADE_LUA_ARCADE \
+  -I"$root/include" -I"$tmp" "$root/src/runtime/GameCatalog.cpp" \
+  "$root/test/native/builtin_catalog_tests.cpp" -o "$tmp/builtin_catalog"
+"$tmp/builtin_catalog"
+
 # Generate package fixtures with the actual developer tool.
 python3 "$root/tools/pack_game.py" "$root/examples/tap_target/manifest.json" "$tmp/v1.arcade"
 python3 - "$root" "$tmp" <<'PY'

@@ -12,7 +12,8 @@
       "variant": 0,
       "orientation": "landscape",
       "controls": "action_only",
-      "legacy_score_key": "d0"
+      "legacy_score_key": "d0",
+      "menu_accent": "#F9B56A"
     },
     {
       "id": "dino_moonbase",
@@ -20,7 +21,8 @@
       "variant": 1,
       "orientation": "landscape",
       "controls": "action_only",
-      "legacy_score_key": "d2"
+      "legacy_score_key": "d2",
+      "menu_accent": "#95ECB6"
     }
   ]
 }

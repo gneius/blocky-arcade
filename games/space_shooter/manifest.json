@@ -12,7 +12,8 @@
       "variant": 0,
       "orientation": "portrait",
       "controls": "shooter",
-      "legacy_score_key": "sh0"
+      "legacy_score_key": "sh0",
+      "menu_accent": "#53E3DB"
     }
   ]
 }
