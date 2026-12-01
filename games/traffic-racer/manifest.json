@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "traffic-racer",
+  "version": 1,
+  "api_version": 1,
+  "runtime": "lua",
+  "entry": "main.lua",
+  "worlds": [
+    {
+      "id": "highway_sprint",
+      "title": "Traffic Racer",
+      "variant": 0,
+      "orientation": "portrait",
+      "controls": "racing",
+      "legacy_score_key": "rc0"
+    }
+  ]
+}
