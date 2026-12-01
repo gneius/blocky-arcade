@@ -49,3 +49,31 @@ done
   "$root/src/ShooterGame.cpp" "$root/src/RacingGame.cpp" "$root/src/Renderer.cpp" "$root/src/BatteryGauge.cpp" \
   "$root/test/native/lua_visual_parity.cpp" "$tmp"/*.o -lm -o "$tmp/visual_parity"
 "$tmp/visual_parity" "$root"
+
+# Generate package fixtures with the actual developer tool.
+python3 "$root/tools/pack_game.py" "$root/examples/tap_target/manifest.json" "$tmp/v1.arcade"
+python3 - "$root" "$tmp" <<'PY'
+import importlib.util, json, pathlib, sys
+root, tmp = map(pathlib.Path, sys.argv[1:])
+spec = importlib.util.spec_from_file_location("packer", root/"tools/pack_game.py")
+packer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(packer)
+manifest = json.loads((root/"examples/tap_target/manifest.json").read_text())
+source = (root/"examples/tap_target/main.lua").read_bytes()
+manifest["version"] = 2
+(tmp/"v2.arcade").write_bytes(packer.build(manifest, source))
+(tmp/"invalid.arcade").write_bytes(packer.build(manifest, b"return +"))
+PY
+"${CXX:-g++}" -std=c++17 -O2 -Wall -Wextra -Werror -DARCADE_LUA_ARCADE \
+  -I"$lua" -I"$root/include" -I"$root/test/native/fs_stubs" \
+  "$root/src/runtime/PackageStore.cpp" "$root/src/runtime/LuaGameRuntime.cpp" \
+  "$root/test/native/package_store_tests.cpp" "$tmp"/*.o -lm -lmbedcrypto -o "$tmp/package_store"
+"$tmp/package_store" "$tmp/flash" "$tmp/v1.arcade" "$tmp/v2.arcade" "$tmp/invalid.arcade"
+# Validate syntax of the exact JS embedded in the device portal.
+python3 - "$root" "$tmp" <<'PY'
+import pathlib, sys
+root, tmp = map(pathlib.Path, sys.argv[1:])
+html = (root/"include/runtime/PortalPage.h").read_text()
+(tmp/"portal.js").write_text(html.split("<script>", 1)[1].split("</script>", 1)[0])
+PY
+node --check "$tmp/portal.js"
