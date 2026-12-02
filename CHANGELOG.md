@@ -7,6 +7,10 @@
 - Renamed all case files to short `blocky-arcade-*` names.
 - Rewrote the top-level README around the project description, setup, controls, game development/upload and the case; removed the folder-structure and per-game detail sections.
 
+## Upcoming — Licensing and contributing
+
+- Added the default MIT `LICENSE` (copyright Qing Wei) and a `CONTRIBUTING.md` covering dev setup, the pre-PR test commands, game authoring via the Lua SDK, case changes and the PR workflow.
+
 ## Upcoming — Two-button long press as a game action
 
 - Changed the cold-boot menu highlight from Tower Stack — Foundry (option 5) to option 1 at the top of page 1, in both the native firmware and the Lua runtime; deep-sleep wake still restores the last played game.
