@@ -1,6 +1,12 @@
 # Blocky Arcade changelog
 
 
+## Upcoming — 3D-printable case and README rewrite
+
+- Added the Blocky Arcade 3D-printable case under `case/`: five-part STL plates (USB-only and 602040 battery bases sharing one top and three buttons), individual part STLs, the parametric OpenSCAD source, renders, validation data and a print/assembly/battery-safety guide (`case/README.md`).
+- Renamed all case files to short `blocky-arcade-*` names.
+- Rewrote the top-level README around the project description, setup, controls, game development/upload and the case; removed the folder-structure and per-game detail sections.
+
 ## Upcoming — Two-button long press as a game action
 
 - Changed the cold-boot menu highlight from Tower Stack — Foundry (option 5) to option 1 at the top of page 1, in both the native firmware and the Lua runtime; deep-sleep wake still restores the last played game.
