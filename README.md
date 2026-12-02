@@ -37,6 +37,8 @@ High scores per world persist in NVS across resets and deep sleep.
 
 Games are self-contained Lua packages; the firmware streams them from flash.
 
+![Game engine and SDK architecture](docs/game-api-architecture.svg)
+
 1. Read the [Lua game SDK contract](docs/lua-game-sdk.md) — a UTF-8 Lua module returning a table with `init`, `input`, `tick`, `render`, `snapshot`, `take_record` and `export_session` callbacks, drawn through the sandboxed `arcade` API. For the big picture, see the [engine/SDK architecture diagram and quick API reference](docs/game-api.md).
 2. Start from `examples/tap_target` (or use the agent-assisted [create-arcade-game skill](.agents/skills/create-arcade-game/SKILL.md) for design, validation and `.arcade` delivery), then package it:
 
