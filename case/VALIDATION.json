@@ -1,0 +1,222 @@
+{
+  "sources": {
+    "TOP_SHARED": {
+      "watertight": true,
+      "components": 1,
+      "faces": 6796,
+      "volume_mm3": 3049.653,
+      "extents_mm": [
+        59.2,
+        31.2,
+        5.0
+      ],
+      "sha256": "4d0218523e60febcf404d780198525e233278436eb46dbfc8eac15d1d86ad07f"
+    },
+    "BOTTOM_602040": {
+      "watertight": true,
+      "components": 1,
+      "faces": 7052,
+      "volume_mm3": 9345.96,
+      "extents_mm": [
+        68.8,
+        31.2,
+        14.05
+      ],
+      "sha256": "642132edb02daab05129a9127c60dfb049f1ee8a7f3d9c7bc89edf02f08622d1"
+    },
+    "BOTTOM_USB": {
+      "watertight": true,
+      "components": 1,
+      "faces": 7052,
+      "volume_mm3": 7347.711,
+      "extents_mm": [
+        68.8,
+        31.2,
+        9.85
+      ],
+      "sha256": "dc5b3234e355220ccc5fc8f56e5f9f2ee2e4b3e80369c9a75392fe2ded72b2e4"
+    },
+    "GAME_BUTTON_UPPER": {
+      "watertight": true,
+      "components": 1,
+      "faces": 1074,
+      "volume_mm3": 97.837,
+      "extents_mm": [
+        9.4,
+        6.486,
+        4.15
+      ],
+      "sha256": "2ba64c01709715aa939d16758caa9e452da4489013a09f00795b02d93c44a853"
+    },
+    "GAME_BUTTON_LOWER": {
+      "watertight": true,
+      "components": 1,
+      "faces": 1074,
+      "volume_mm3": 97.837,
+      "extents_mm": [
+        9.4,
+        6.486,
+        4.15
+      ],
+      "sha256": "c10589bbad260895b1f9270fce827eb961b0fd70abe47e77425f3f9597b974f3"
+    },
+    "RESET_BUTTON_D": {
+      "watertight": true,
+      "components": 1,
+      "faces": 188,
+      "volume_mm3": 66.317,
+      "extents_mm": [
+        10.06,
+        3.17,
+        3.15
+      ],
+      "sha256": "32ca3be2b2ed6cd3ec8cd6dc1d7ee85a8010477e9e0a1eabd3e283f883323cfd"
+    }
+  },
+  "plates": {
+    "USB_ONLY": {
+      "file": "USB_ONLY_ALL_5_PARTS_ONE_STL.stl",
+      "watertight": true,
+      "number_of_separate_parts": 5,
+      "all_parts_watertight": true,
+      "extents_mm": [
+        81.53,
+        68.2,
+        9.85
+      ],
+      "individual_components": [
+        {
+          "part": "TOP_SHARED",
+          "translation_mm": [
+            29.0,
+            16.0,
+            0.0
+          ]
+        },
+        {
+          "part": "BOTTOM_USB",
+          "translation_mm": [
+            29.0,
+            53.0,
+            0.0
+          ]
+        },
+        {
+          "part": "GAME_BUTTON_UPPER",
+          "translation_mm": [
+            77.0,
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "part": "GAME_BUTTON_LOWER",
+          "translation_mm": [
+            77.0,
+            17.0,
+            0.0
+          ]
+        },
+        {
+          "part": "RESET_BUTTON_D",
+          "translation_mm": [
+            77.0,
+            29.0,
+            0.0
+          ]
+        }
+      ],
+      "approved_reset_variant_D_verified": true
+    },
+    "602040_BATTERY": {
+      "file": "602040_BATTERY_ALL_5_PARTS_ONE_STL.stl",
+      "watertight": true,
+      "number_of_separate_parts": 5,
+      "all_parts_watertight": true,
+      "extents_mm": [
+        81.53,
+        68.2,
+        14.05
+      ],
+      "individual_components": [
+        {
+          "part": "TOP_SHARED",
+          "translation_mm": [
+            29.0,
+            16.0,
+            0.0
+          ]
+        },
+        {
+          "part": "BOTTOM_602040",
+          "translation_mm": [
+            29.0,
+            53.0,
+            0.0
+          ]
+        },
+        {
+          "part": "GAME_BUTTON_UPPER",
+          "translation_mm": [
+            77.0,
+            5.0,
+            0.0
+          ]
+        },
+        {
+          "part": "GAME_BUTTON_LOWER",
+          "translation_mm": [
+            77.0,
+            17.0,
+            0.0
+          ]
+        },
+        {
+          "part": "RESET_BUTTON_D",
+          "translation_mm": [
+            77.0,
+            29.0,
+            0.0
+          ]
+        }
+      ],
+      "approved_reset_variant_D_verified": true
+    }
+  },
+  "nominal_mm": {
+    "main_body_length": 59.2,
+    "main_body_width": 31.2,
+    "total_length_including_eyelet_approx": 68.8,
+    "usb_only_assembled_thickness": 12.7,
+    "battery_602040_assembled_thickness": 16.9,
+    "battery_nominal_dimensions": [
+      40,
+      20,
+      5.95
+    ],
+    "battery_top_to_main_pcb_support_gap": 2.5,
+    "cavity_PCB_length": 52.7,
+    "cavity_PCB_width": 26.4,
+    "nominal_PCB_length": 51.6,
+    "nominal_PCB_width": 25.5,
+    "screen_visible_opening": [
+      29.5,
+      17.9
+    ],
+    "usb_port_entry_width": 11.2,
+    "usb_internal_tunnel_width": 9.5,
+    "top_button_diameter": 5.7,
+    "button_retaining_diameter": 9.4,
+    "base_side_wall": 1.8,
+    "base_floor": 1.9,
+    "outer_top_face": 2.85,
+    "mounting_screws": 3,
+    "keychain_hole_diameter": 4.6
+  },
+  "notes": [
+    "Assembly render uses a simplified source-defined board mock-up and battery, not a scanned clone.",
+    "Physical switch motion/USB fit and battery/wire routing are not certified by mesh tests.",
+    "Approved reset button D bytes match the tested V14.3.8 variant.",
+    "The unchanged shared cover and buttons are the same for both cases."
+  ]
+}
