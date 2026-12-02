@@ -1,176 +1,173 @@
--- Tiny Garden: slide hedges to irrigate every flower. No external assets.
+-- Tiny Garden: slide hedges to irrigate every flower.
+local G={api_version=1}
 local A=arcade
-local S={}
-local N={0,1,0,-1}; local M={-1,0,1,0}
-local soil,rock,flower,wet,occupied,queue,h={},{},{},{},{},{},{}
-for i=1,25 do soil[i]=false; rock[i]=false; flower[i]=false; wet[i]=false; occupied[i]=0 end
-for i=1,6 do h[i]={pos=0,start=0,axis=0} end
-local function rand(k) S.rng=(S.rng*48271)%2147483647; return S.rng%k end
-local function idx(x,y) return y*S.n+x+1 end
+local min,max=math.min,math.max
+local BG,INK,MINT,GOLD,SOIL,DRY,WET,ROCK,HEDGE=0x10E5,0xF7BE,0xA7B3,0xFE67,0x9B86,0x7250,0x04BA,0x8410,0x3488
+-- Each entry is a verified shortest-move layout. H/h are hedges on channel/soil.
+local bank={
+ {{'FHc.Sch.#',1},{'.F.Hc#SH.',1},{'cH..HF#S.',1},{'Fc.HchS#.',1},{'.c#FHS..H',1},{'c.Fh.H#cS',1},{'#.hF.SccH',2},{'.S.HH.F#c',2},{'h.#HcSF.c',2},{'.#cSHh.cF',2}},
+ {{'.ccHFchSc##FH..c',3},{'Hc.c#.Fc.SH#.HcF',3},{'c#HcF.#.H..ScFcH',3},{'#Sc..H..FH#cFHcc',3},{'.hc#cSc.hc#FFHcc',3},{'Fc.c#HccFH.Sc#h.',3},{'HccSF.c##FHc.h.c',3},{'#HHF.S..cccc#Fhc',4},{'HF.cc#..cHSFcch#',4},{'FFHHc#hS.cc#.cc.',6}},
+ {{'SccHFc.c.Hc.#ccF.chH#ccFc',5},{'..cFHcS.hcccccH#cc.FccH#F',5},{'cFcchcchSH#cc.Fcccc..#cFH',5},{'c.cFcF..#HHcS.c#FccHcH.cc',5},{'FcHHF.cc#ccc#cHFS.cHc..c.',5},{'cHF.cc..cFHF..c#HHScccc#c',6},{'c.H.#c.FFcHS.#HccccHccc.F',6},{'F.FcccHFH.c.H.Sc#c#H.cccc',6},{'.cc.cF#.c#HHcccH.FHcS.Fcc',6},{'Fcc.#.cccFchccFcc.#c.SHHH',8}}
+}
+local dx,dy={0,1,0,-1},{-1,0,1,0}
+local terrain,hedge,initial,wet,queue,from,to,dirs={},{},{},{},{},{},{},{}
+local n,source,total,watered,count,pick,par,level,moves,stars,won,state,score,best,record,rng,mask,gesture,ticks,clock
+local function rand(k) rng=rng*48271%2147483647;return rng%k end
 local function neighbor(i,d)
- local x,y=(i-1)%S.n+N[d],(i-1)//S.n+M[d]
- if x<0 or y<0 or x>=S.n or y>=S.n then return 0 end
- return idx(x,y)
+ local x,y=(i-1)%n+dx[d],(i-1)//n+dy[d]
+ if x>=0 and x<n and y>=0 and y<n then return y*n+x+1 end
 end
 local function evaluate()
- for i=1,S.n*S.n do wet[i]=false; occupied[i]=0 end
- for j=1,S.count do occupied[h[j].pos]=j end
- local head,tail=1,1; queue[1]=S.source; wet[S.source]=true
+ for i=1,n*n do wet[i]=false end
+ local head,tail=1,1;queue[1]=source;wet[source]=true;watered=0
  while head<=tail do
-  local i=queue[head]; head=head+1
-  for d=1,4 do local p=neighbor(i,d)
-   if p~=0 and soil[p] and not rock[p] and occupied[p]==0 and not wet[p] then
-    tail=tail+1; queue[tail]=p; wet[p]=true
+  local i=queue[head];head=head+1
+  if terrain[i]=='F' then watered=watered+1 end
+  for d=1,4 do
+   local j=neighbor(i,d)
+   if j and not wet[j] and not hedge[j] and terrain[j]~='#' and terrain[j]~='.' then
+    tail=tail+1;queue[tail]=j;wet[j]=true
    end
   end
  end
- S.bloom=0
- for i=1,S.n*S.n do if flower[i] and wet[i] then S.bloom=S.bloom+1 end end
- return S.bloom==S.total
 end
--- Build a connected irrigation network, then place movable blockers on it.
--- Each blocker has a reserved one-step parking cell; late guards occupy one
--- until moved. Reflections,
--- rotations and randomized lanes vary boards without search or unbounded retries.
-local function generate()
- S.n=S.level<=4 and 3 or S.level<=10 and 4 or 5
- S.count,S.total,S.moves,S.sel,S.reverse,S.won=0,0,0,1,false,false
- local n=S.n; local mirror,turn=rand(2),rand(4)
- local function pos(x,y)
-  if mirror==1 then x=n-1-x end
-  for j=1,turn do x,y=n-1-y,x end
-  return idx(x,y)
- end
- for i=1,25 do soil[i]=false; rock[i]=false; flower[i]=false; wet[i]=false; occupied[i]=0 end
- S.source=pos(0,0)
- local function row(y)
-  for x=0,n-1 do soil[pos(x,y)]=true end
-  local p=pos(n-1,y); flower[p]=true; S.total=S.total+1
- end
- local function trunk(y) for t=0,y do soil[pos(0,t)]=true end end
- local function hedge(x,y,px,py)
-  local a,b=pos(x,y),pos(px,py); S.count=S.count+1
-  local v=h[S.count]; v.pos=a; v.start=a
-  -- axis 1 is horizontal, 2 vertical; sign is selected independently.
-  v.axis=(a-1)//n==(b-1)//n and 1 or 2
-  v.park=b; occupied[a]=1; occupied[b]=1
- end
- if n==3 then
-  row(0); hedge(1,0,1,1)
-  if S.level>=3 then trunk(2); row(2) end
- elseif n==4 then
-  row(0); row(3); trunk(3)
-  local x=S.level>=8 and 2 or 1+rand(2); hedge(x,0,x,1); hedge(3-x,3,3-x,2)
-  if S.level>=8 then hedge(0,1,1,1) end
-  if S.level>=10 then hedge(x,1,3,1) end
- else
-  row(0); row(2); row(4); trunk(4)
-  local x=2+rand(2); local y=2+rand(2); local z=5-y
-  hedge(x,0,x,1); hedge(y,2,y,3); hedge(z,4,z,3)
-  if S.level>=15 then hedge(0,1,1,1) end
-  if S.level>=20 then hedge(0,3,1,3) end
-  if S.level>=12 then hedge(x,1,5-x,1) end
- end
- -- A late parking guard must move before the hedge above it.
- -- Decorative rocks are restricted to unused grass, so solutions stay valid.
- for i=1,n*n do if not soil[i] and occupied[i]==0 and rand(4)==0 then rock[i]=true end end
- evaluate()
+local function actions(preferred)
+ count,pick=0,1
+ for i=1,n*n do if hedge[i] then
+  for d=1,4 do
+   local j=neighbor(i,d)
+   if j and not hedge[j] and (terrain[j]=='c' or terrain[j]=='.') then
+    count=count+1;from[count],to[count],dirs[count]=i,j,d
+    if i==preferred and from[pick]~=preferred then pick=count end
+   end
+  end
+ end end
 end
 local function restart()
- for j=1,S.count do h[j].pos=h[j].start end
- S.moves,S.sel,S.reverse,S.won=0,1,false,false; evaluate()
+ for i=1,n*n do hedge[i]=initial[i] end
+ moves,stars,won=0,0,false;evaluate();actions(nil)
 end
-local function direction(v,reverse)
- if v.axis==1 then return reverse and 4 or 2 end
- return reverse and 1 or 3
+local function generate()
+ local tier=level<=5 and 1 or level<=12 and 2 or 3
+ n=tier+2
+ local pool=bank[tier]
+ local progress=tier==1 and level or tier==2 and level-5 or level-12
+ local ceiling=min(10,progress+4);local low=max(1,ceiling-5)
+ local entry=pool[low+rand(ceiling-low+1)];par=entry[2]
+ local turn,mirror=rand(4),rand(2)
+ total=0
+ for i=1,n*n do
+  local x,y=(i-1)%n,(i-1)//n
+  if mirror==1 then x=n-1-x end
+  for j=1,turn do x,y=n-1-y,x end
+  local p=y*n+x+1;local c=string.sub(entry[1],i,i)
+  initial[p]=c=='H' or c=='h'
+  terrain[p]=c=='H' and 'c' or c=='h' and '.' or c
+  if c=='S' then source=p elseif c=='F' then total=total+1 end
+ end
+ restart()
+end
+local function select_move(delta)
+ if not won and count>0 then pick=(pick-1+delta)%count+1 end
 end
 local function slide()
- if S.won then S.level=math.min(S.level+1,1000000); generate(); return end
- local v=h[S.sel]; local p=neighbor(v.pos,direction(v,S.reverse))
- if p==0 or rock[p] or occupied[p]~=0 or p==S.source or flower[p] then return end
- v.pos=p; S.moves=S.moves+1
- if evaluate() then
-  S.won=true; S.stars=S.moves<=S.count and 3 or S.moves<=S.count+3 and 2 or 1
-  S.score=math.min(4294967295,S.score+100*S.stars)
-  if S.score>S.best then S.best=S.score; S.dirty=true end
+ if won then level=min(9999,level+1);generate();return end
+ if count==0 then return end
+ local i,j=from[pick],to[pick]
+ hedge[i],hedge[j]=false,true;moves=min(99999,moves+1)
+ evaluate();actions(j)
+ if watered==total then
+  won=true;stars=moves<=par and 3 or moves<=par+3 and 2 or 1
+  score=min(9999999,score+100+25*stars)
+  if score>best then best=score;record=best end
  end
 end
-local function input(event,mask)
- if event==1 then S.state=1; return end
- if event~=6 then return end
- if S.state==0 then if mask~=0 then S.state=1; S.block=true end end
- if mask==3 then S.chord=true; S.age=0
- elseif mask==0 then
-  if not S.block and not S.chord then
-   if S.held==1 and not S.won then
-    if S.age>=30 then S.reverse=not S.reverse else S.sel=S.sel%S.count+1; S.reverse=false end
-   elseif S.held==2 then slide() end
-  end
-  S.block=false; S.chord=false; S.age=0
- elseif S.held==0 then S.age=0
- else S.chord=true end
- S.held=mask
+function G.init(world,variant,seed,saved,_session)
+ assert(world=='classic' and variant==0)
+ rng=seed%2147483646+1;level,score,best,record,state=1,0,saved,nil,0
+ mask,gesture,ticks,clock=0,0,0,0;generate()
 end
-local function tick(dt)
- S.clock=(S.clock+1)%60
- if S.held~=0 then S.age=math.min(120,S.age+1) end
- if S.held==3 and S.age==60 and not S.won then restart() end
+function G.input(event,held)
+ if event==1 and state==0 then state=1;return end
+ if event~=6 or held==mask then return end
+ local old=mask;mask=held
+ if state==0 then
+  if held~=0 then state=1;gesture=-1 end
+  return
+ end
+ if held==0 then
+  if gesture==1 and ticks<24 then select_move(1)
+  elseif gesture==2 then slide() end
+  gesture,ticks=0,0
+ elseif held==3 and gesture~=-1 then gesture,ticks=3,0
+ elseif old==0 then gesture,ticks=held,0
+ else gesture=-1 end
 end
-local BG,GRASS,DIRT,INK,WATER,LIGHT,LEAF,HEDGE,GOLD=0x12C5,0x34A7,0xA365,0xFFFF,0x047F,0x67FF,0x5647,0x2443,0xFEC0
-local function render()
- A.clear(BG)
- A.text(67,8,2,1,GOLD,BG,'TINY GARDEN')
- A.text(6,30,1,0,INK,BG,'L'..S.level..'  MOVES '..S.moves)
- A.text(129,30,1,2,INK,BG,S.bloom..'/'..S.total)
- local n=S.n; local size=120//n; local left=(135-size*n)//2; local top=52
+function G.tick(_dt)
+ clock=(clock+1)%120
+ if gesture==1 and mask==1 then
+  ticks=ticks+1
+  if ticks==24 or (ticks>24 and (ticks-24)%12==0) then select_move(-1) end
+ elseif gesture==3 and mask==3 then
+  ticks=ticks+1
+  if ticks>=60 then if not won then restart() end;gesture=-1 end
+ end
+end
+local function text(x,y,s,c,font,align)
+ A.text(x,y,font or 1,align or 1,c or INK,BG,s)
+end
+local function flower(x,y,on)
+ A.fill_rect(x-1,y,3,8,0x4DC8)
+ A.fill_rect(x-5,y+4,4,3,0x4DC8)
+ A.fill_rect(x+2,y+2,4,3,0x4DC8)
+ if on then
+  for d=1,4 do A.circle(x+dx[d]*4,y-3+dy[d]*4,3,0xFBAE,true) end
+  A.circle(x,y-3,3,GOLD,true)
+ else A.circle(x,y-3,4,0x9B09,true) end
+end
+function G.render()
+ A.clear(BG);text(67,7,'TINY GARDEN',MINT,2)
+ text(67,27,'LEVEL '..level..'  BLOOM '..watered..'/'..total)
+ text(67,42,'BEST '..best,GOLD)
+ local s=120//n;local left=(135-s*n)//2;local top=58
  for i=1,n*n do
-  local x=left+((i-1)%n)*size; local y=top+((i-1)//n)*size; local c=size//2; local cx,cy=x+c,y+c
-  A.fill_rect(x,y,size-1,size-1,soil[i] and DIRT or GRASS)
-  if soil[i] then
-   local col=wet[i] and WATER or 0x7243; local w=math.max(5,size//3); local half=w//2
-   A.fill_rect(cx-half,cy-half,w,w,col)
-   for d=1,4 do local j=neighbor(i,d)
-    if j~=0 and soil[j] then
-     local ex,ey=cx+N[d]*(c-1),cy+M[d]*(c-1)
-     A.fill_rect(math.min(cx,ex)-((d%2==1) and half or 0),math.min(cy,ey)-((d%2==0) and half or 0),math.abs(cx-ex)+((d%2==1) and w or 1),math.abs(cy-ey)+((d%2==0) and w or 1),col)
-    end
-   end
-   if wet[i] then A.pixel(cx+(S.clock%5)-2,cy,LIGHT) end
-  end
-  if rock[i] then A.circle(cx,cy,c-4,0x8410,true); A.line(cx-3,cy-3,cx+3,cy-3,0xCE59) end
-  if i==S.source then A.fill_rect(cx-6,cy-6,12,10,0xBDF7); A.fill_rect(cx-2,cy+3,8,5,LIGHT); A.line(cx-7,cy-8,cx+7,cy-8,WATER) end
-  if flower[i] then
-   A.line(cx,cy,cx,cy+7,LEAF)
-   local petal=wet[i] and 0xFAF3 or 0x9A6A
-   A.circle(cx-4,cy,4,petal,true); A.circle(cx+4,cy,4,petal,true); A.circle(cx,cy-4,4,petal,true); A.circle(cx,cy+4,4,petal,true); A.circle(cx,cy,3,wet[i] and GOLD or 0xB4A4,true)
-  end
-  local j=occupied[i]
-  if j~=0 then
-   A.fill_rect(x+3,y+3,size-7,size-7,HEDGE); A.fill_rect(x+5,y+5,size-11,size-11,LEAF)
-   if j==S.sel and not S.won then
-    A.draw_rect(x,y,size-1,size-1,GOLD); A.draw_rect(x+1,y+1,size-3,size-3,GOLD)
-    local d=direction(h[j],S.reverse); local ex,ey=cx+N[d]*6,cy+M[d]*6
-    A.line(cx-N[d]*5,cy-M[d]*5,ex,ey,INK)
-    A.line(ex,ey,ex-N[d]*4+M[d]*4,ey-M[d]*4-N[d]*4,INK)
-    A.line(ex,ey,ex-N[d]*4-M[d]*4,ey-M[d]*4+N[d]*4,INK)
-   end
+  local x,y=left+(i-1)%n*s,top+(i-1)//n*s
+  local cx,cy=x+s//2,y+s//2;local t=terrain[i]
+  A.fill_rect(x+1,y+1,s-2,s-2,t=='.' and SOIL or t=='#' and ROCK or wet[i] and WET or DRY)
+  if t=='#' then
+   A.fill_rect(cx-7,cy-6,14,12,0xBDF7);A.fill_rect(cx-5,cy-8,10,3,0xD69A)
+  elseif hedge[i] then
+   A.fill_rect(x+3,y+3,s-6,s-6,HEDGE)
+   for k=0,2 do A.circle(cx-5+k*5,cy-4+(k%2)*3,4,0x65AE,true) end
+   A.fill_rect(cx-6,cy+5,13,3,0x2265)
+  elseif t=='S' then
+   A.fill_rect(cx-7,cy-6,13,4,INK);A.fill_rect(cx+2,cy-6,4,9,INK)
+   A.fill_rect(cx-3,cy-10,3,5,GOLD);A.circle(cx+4,cy+7,2,0x6FFF,true)
+  elseif t=='F' then flower(cx,cy,wet[i])
+  elseif wet[i] then A.fill_rect(cx-6,cy-3+(clock//12+i)%6,12,2,0x6FFF)
+  elseif t=='.' then A.fill_rect(cx-3,cy-1,6,2,0xC50C)
+  else A.fill_rect(cx-4,cy-1,8,2,0xA417) end
+  if not won and count>0 and i==from[pick] then A.draw_rect(x+1,y+1,s-2,s-2,GOLD);A.draw_rect(x+2,y+2,s-4,s-4,GOLD) end
+  if not won and count>0 and i==to[pick] then
+   A.draw_rect(x+2,y+2,s-4,s-4,MINT)
+   local d=dirs[pick];local vx,vy=dx[d],dy[d]
+   A.line(cx-vx*6,cy-vy*6,cx+vx*5,cy+vy*5,INK)
+   A.line(cx+vx*5,cy+vy*5,cx-vy*4,cy+vx*4,INK)
+   A.line(cx+vx*5,cy+vy*5,cx+vy*4,cy-vx*4,INK)
   end
  end
- if S.won then
-  A.text(67,180,2,1,GOLD,BG,'ALL BLOOM!'); A.text(67,200,1,1,INK,BG,'STARS '..S.stars..'/3  BTM NEXT')
- elseif S.state==0 then A.text(67,180,1,1,INK,BG,'WATER EVERY FLOWER'); A.text(67,194,1,1,INK,BG,'PRESS TO START')
- else
-  A.text(67,180,1,1,INK,BG,'TOP SELECT / HOLD REV'); A.text(67,194,1,1,INK,BG,'BTM SLIDE / BOTH RESET')
+ text(67,185,'MOVES '..moves..'  PAR '..par)
+ text(67,200,won and ('BLOOM! '..stars..'/3 STARS') or 'WATER EVERY FLOWER',won and GOLD or MINT)
+ text(67,216,won and 'BOTTOM: NEXT' or 'TOP: PICK  BTM: SLIDE')
+ text(67,228,won and ('SCORE '..score) or 'HOLD BOTH: RESET')
+ if state==0 then
+  A.fill_rect(4,75,127,91,BG);A.draw_rect(4,75,127,91,MINT)
+  text(67,84,'MAKE FLOWERS BLOOM',MINT);text(67,100,'TOP PICKS A SLIDE')
+  text(67,112,'BOTTOM MOVES HEDGE');text(67,124,'HOLD TOP: BACK')
+  text(67,148,'PRESS TO START',GOLD)
  end
- A.text(67,222,1,1,INK,BG,'SCORE '..S.score..'  BEST '..S.best)
 end
-return {api_version=1,
- init=function(_,variant,seed,best,session)
-  S.rng=seed%2147483646+1; S.level=1; S.score=0; S.best=best; S.dirty=false; S.state=0
-  S.clock,S.held,S.age,S.block,S.chord=0,0,0,false,false
-  generate()
- end,
- input=input,tick=tick,render=render,
- snapshot=function() return S.state,S.score,S.best end,
- take_record=function() if S.dirty then S.dirty=false; return S.best end end,
- export_session=function() return '' end}
+function G.snapshot() return state,score,best end
+function G.take_record() local r=record;record=nil;return r end
+function G.export_session() return '' end
+return G
