@@ -5,8 +5,6 @@ A pocket arcade for the **original ESP32 T-Display** (ESP32-D0WD / CH9102 board,
 - **Firmware** — the default `lua-arcade` build ships eleven games across thirteen worlds (the eight original worlds plus Brick Blaster, Beat Rush, Dragon Rider, Penguin Post and Power & Flow) with a local Wi-Fi game library. The `lilygo-t-display` environment is the native C++ reference build with the original six games. No audio or Bluetooth in either build.
 - **A matching 3D-printable case** (`case/`) with a slim USB-only base and a 602040 LiPo battery base sharing one top cover and three buttons.
 
-![Blocky Arcade assembled in the battery case](case/renders/blocky-arcade-assembled-battery.png)
-
 ![Game menu previews](docs/eight-options-preview.png)
 
 ## Setup
@@ -39,7 +37,7 @@ High scores per world persist in NVS across resets and deep sleep.
 
 Games are self-contained Lua packages; the firmware streams them from flash.
 
-1. Read the [Lua game SDK contract](docs/lua-game-sdk.md) — a UTF-8 Lua module returning a table with `init`, `input`, `tick`, `render`, `snapshot`, `take_record` and `export_session` callbacks, drawn through the sandboxed `arcade` API.
+1. Read the [Lua game SDK contract](docs/lua-game-sdk.md) — a UTF-8 Lua module returning a table with `init`, `input`, `tick`, `render`, `snapshot`, `take_record` and `export_session` callbacks, drawn through the sandboxed `arcade` API. For the big picture, see the [engine/SDK architecture diagram and quick API reference](docs/game-api.md).
 2. Start from `examples/tap_target` (or use the agent-assisted [create-arcade-game skill](.agents/skills/create-arcade-game/SKILL.md) for design, validation and `.arcade` delivery), then package it:
 
 ```sh

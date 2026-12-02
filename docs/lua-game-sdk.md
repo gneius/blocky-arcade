@@ -18,3 +18,5 @@ Existing event IDs, callbacks and control profiles are unchanged. The new option
 ## Author a new uploadable game
 
 Use the [create-arcade-game skill](../.agents/skills/create-arcade-game/SKILL.md) for the complete agent-assisted design, implementation, game-specific validation and .arcade delivery workflow. For manual authoring, start from `examples/tap_target` and use `tools/pack_game.py`.
+
+See [game-api.md](game-api.md) for an architecture diagram and a quick reference of the same contract.
